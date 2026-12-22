@@ -18,12 +18,12 @@ export function detailTex() { // R,G: normal  B: kaya yüksekliği  A: yumuşak 
     const i = y * N + x, r = y * N + (x + 1) % N, b = ((y + 1) % N) * N + x, k = i * 4;
     d[k] = clamp(128 + (h[i] - h[r]) * 900, 0, 255); d[k + 1] = clamp(128 + (h[i] - h[b]) * 900, 0, 255); d[k + 2] = clamp((h[i] - .15) * 300, 0, 255); d[k + 3] = clamp(128 + a[i] * 210, 0, 255);
   }
-  detail = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); detail.wrapS = detail.wrapT = THREE.RepeatWrapping; detail.generateMipmaps = true; detail.minFilter = THREE.LinearMipmapLinearFilter; detail.magFilter = THREE.LinearFilter; detail.anisotropy = 4; detail.needsUpdate = true;
+  detail = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); detail.wrapS = detail.wrapT = THREE.RepeatWrapping; detail.generateMipmaps = true; detail.minFilter = THREE.LinearMipmapLinearFilter; detail.magFilter = THREE.LinearFilter; detail.anisotropy = 8; detail.needsUpdate = true;
   U.uDetail.value = detail;
   // ince tane: asfalt, kar pırıltısı, çimen
   const M = 256, R = rng(77), w = [0, 1, 2, 3].map(() => Float32Array.from({ length: M * M }, R)), q = new Uint8Array(M * M * 4), I = (x, y) => ((y + M) % M) * M + (x + M) % M;
   for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) for (let c = 0; c < 4; c++) { const a = w[c]; let v = a[I(x, y)] * (c === 3 ? 1 : .4); if (c < 3) v += (a[I(x + 1, y)] + a[I(x - 1, y)] + a[I(x, y + 1)] + a[I(x, y - 1)]) * .15; q[I(x, y) * 4 + c] = v * 255; }
-  const gr = new THREE.DataTexture(q, M, M, THREE.RGBAFormat); gr.wrapS = gr.wrapT = THREE.RepeatWrapping; gr.generateMipmaps = true; gr.minFilter = THREE.LinearMipmapLinearFilter; gr.magFilter = THREE.LinearFilter; gr.anisotropy = 4; gr.needsUpdate = true; U.uGrain.value = gr; return detail;
+  const gr = new THREE.DataTexture(q, M, M, THREE.RGBAFormat); gr.wrapS = gr.wrapT = THREE.RepeatWrapping; gr.generateMipmaps = true; gr.minFilter = THREE.LinearMipmapLinearFilter; gr.magFilter = THREE.LinearFilter; gr.anisotropy = 8; gr.needsUpdate = true; U.uGrain.value = gr; return detail;
 }
 // Güneşe doğru ısınan sis
 const FOG = `

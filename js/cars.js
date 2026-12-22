@@ -295,7 +295,7 @@ export function buildCar(spec, { q = 1, color, key } = {}) {
   M.paint = paintMat(col, spec.finish); M.livery = paintMat(spec.livery ?? 0x222222, 'solid'); M.odd = paintMat(0x7a8f9a, 'old');
   M.accent = new THREE.MeshStandardMaterial({ color: spec.accent ?? 0x9aa0a6, emissive: spec.accent ?? 0, emissiveIntensity: spec.accent ? .5 : 0, roughness: .3, metalness: .3, side: THREE.DoubleSide });
   M.rim = new THREE.MeshStandardMaterial({ color: spec.rimColor ?? 0xb9bec4, roughness: .24, metalness: .92, side: THREE.DoubleSide, envMapIntensity: 1.3 });
-  M.caliper = new THREE.MeshStandardMaterial({ color: spec.caliper ?? 0x555555, roughness: .4, side: THREE.DoubleSide }); M.ledR = M.ledR.clone();
+  M.caliper = new THREE.MeshStandardMaterial({ color: spec.caliper ?? 0x555555, roughness: .4, side: THREE.DoubleSide }); M.ledR = M.ledR.clone(); M.ledF = M.ledF.clone();
   const group = new THREE.Group(), body = new THREE.Group(); group.add(body);
   for (const m in c.geos) { const me = new THREE.Mesh(c.geos[m], M[m]); me.castShadow = m === 'paint' || m === 'glass' || m === 'black' || m === 'carbon' || m === 'grey'; me.receiveShadow = m === 'paint'; me.name = m; body.add(me); }
   for (const p of c.plates) { const me = new THREE.Mesh(new THREE.PlaneGeometry(.52, .112), new THREE.MeshStandardMaterial({ map: textTex(p.text, 512, 112, '#fff', '#111', '800 84px "Saira Condensed", Arial Narrow, sans-serif'), roughness: .5 })); me.position.set(0, p.y, p.z - c.L / 2 + .022); body.add(me); }
@@ -307,4 +307,32 @@ export function buildCar(spec, { q = 1, color, key } = {}) {
     piv.add(spin); group.add(piv); wheels.push({ piv, spin, front, s, y: spec.b.r });
   }
   return { group, body, wheels, mats: M, tips: c.tips.map(p => new THREE.Vector3(p[0], p[1], p[2] - c.L / 2)), L: c.L, W: spec.b.W, r: spec.b.r, spec };
+}
+
+// ---------- hasar: gövde çarpılan yerden ezilir ----------
+import { noise } from './util.js';
+export class Dents {
+  constructor(car) {
+    this.car = car; this.g = []; this.pl = []; car.mats.paint.vertexColors = true; const has = new Set();
+    for (const m of car.body.children) { if (!m.isMesh || !m.geometry.attributes.normal) continue; if (m.geometry.type === 'PlaneGeometry') { this.pl.push({ m, p: m.position.clone() }); continue; } if (!m.name) continue; const g = m.geometry = m.geometry.clone(), n = g.attributes.position.count, e = { g, p0: g.attributes.position.array.slice(), n0: g.attributes.normal.array.slice(), c: null }; if (m.name === 'paint') { e.c = new Float32Array(n * 3).fill(1); g.setAttribute('color', new THREE.BufferAttribute(e.c, 3)); } this.g.push(e); }
+    this.dirty = false;
+  }
+  // p: araba koordinatında temas noktası, d: içe doğru yön, depth: metre, r: yarıçap
+  hit(p, d, depth, r) {
+    const l = Math.hypot(...d) || 1, D = [d[0] / l, d[1] / l, d[2] / l], sd = Math.random() * 50; this.dirty = true;
+    const w = (x, y, z) => { const a = (x - p[0]) / r, b = (y - p[1]) / (r * .8), c = (z - p[2]) / r, q = a * a + b * b + c * c; if (q >= 1) return 0; const f = (1 - q) * (1 - q); return depth * f * (1 + .55 * noise(x * 3.1 + sd, z * 3.1 + y * 2.6) + .13 * noise(y * 7.5 + sd, (x + z) * 7)); };
+    for (const e of this.g) {
+      const P = e.g.attributes.position.array, N = e.g.attributes.normal.array, h = .012; let ch = false;
+      for (let i = 0; i < P.length; i += 3) {
+        const x = P[i], y = P[i + 1], z = P[i + 2]; if (Math.abs(x - p[0]) > r || Math.abs(z - p[2]) > r || Math.abs(y - p[1]) > r) continue; const u = w(x, y, z); if (u === 0) continue; ch = true;
+        const gx = (w(x + h, y, z) - u) / h, gy = (w(x, y + h, z) - u) / h, gz = (w(x, y, z + h) - u) / h; let nx = x + D[0] * u, ny = y + D[1] * u, nz = z + D[2] * u; const ox = e.p0[i], oy = e.p0[i + 1], oz = e.p0[i + 2], m = Math.hypot(nx - ox, ny - oy, nz - oz), k = m > .3 ? .3 / m : 1; P[i] = ox + (nx - ox) * k; P[i + 1] = oy + (ny - oy) * k; P[i + 2] = oz + (nz - oz) * k;
+        const dn = N[i] * D[0] + N[i + 1] * D[1] + N[i + 2] * D[2], q = dn / Math.max(.35, 1 + D[0] * gx + D[1] * gy + D[2] * gz); let a = N[i] - gx * q, b = N[i + 1] - gy * q, c = N[i + 2] - gz * q; const s = Math.hypot(a, b, c) || 1; N[i] = a / s; N[i + 1] = b / s; N[i + 2] = c / s;
+        if (e.c) { const t = u / .15 + noise(x * 15 + sd, z * 4 + y * 22) * .6; if (t > .95) { const v = t > 1.3 ? .22 : .55; for (let j = 0; j < 3; j++) e.c[i + j] = Math.min(e.c[i + j], v); } }
+      }
+      if (ch) { e.g.attributes.position.needsUpdate = e.g.attributes.normal.needsUpdate = true; if (e.c) e.g.attributes.color.needsUpdate = true; }
+    }
+    for (const q of this.pl) { const o = q.m.position, u = Math.min(.2, w(o.x, o.y, o.z)); o.x += D[0] * u; o.y += D[1] * u; o.z += D[2] * u; if (u > .03) q.m.rotation.z += (Math.random() - .5) * .25; }
+  }
+  repair(k = 1) { if (!this.dirty) return; for (const e of this.g) { const P = e.g.attributes.position.array, N = e.g.attributes.normal.array; for (let i = 0; i < P.length; i++) { P[i] += (e.p0[i] - P[i]) * k; N[i] += (e.n0[i] - N[i]) * k; if (e.c) e.c[i] += (1 - e.c[i]) * k; } e.g.attributes.position.needsUpdate = e.g.attributes.normal.needsUpdate = true; if (e.c) e.g.attributes.color.needsUpdate = true; } for (const q of this.pl) { q.m.position.lerp(q.p, k); q.m.rotation.z *= 1 - k; } if (k >= 1) this.dirty = false; }
+  dispose() { for (const e of this.g) e.g.dispose(); }
 }

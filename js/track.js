@@ -20,11 +20,11 @@ export class Track {
         hair.shift(); const r = Math.max(46, st.rMin * .52), a = 1.36 * dir;
         seg(Math.abs(a - th) * r * 1.35, Math.sign(a - th) / (r * 1.35)); seg(120, 0); seg(2.72 * r, -dir / r); seg(150, 0); seg(1.3 * r * 1.3, dir / (r * 1.3)); seg(70, 0); dir = -dir; continue;
       }
-      if (R() < .34) { const s0 = i; seg(90 + R() * 130, 0); free.push([s0, i]); }
+      if (R() < .14) { const s0 = i; seg(70 + R() * 90, 0); free.push([s0, i]); }
       else {
-        const r = st.rMin * (1 + R() * 1.5), a = .45 + R() * .75; let t = dir * a;
-        if (Math.abs(th + t) > 1.15) t = -Math.sign(th) * (Math.abs(th) + .25 + R() * .5);
-        seg(Math.abs(t) * r, Math.sign(t) / r); seg(12 + R() * 40, 0); dir = R() < .75 ? -Math.sign(t) : Math.sign(t);
+        const r = st.rMin * (.95 + R() * 1.05), a = .55 + R() * .85; let t = dir * a;
+        if (Math.abs(th + t) > 1.15) t = Math.abs(th) < .2 ? dir * 1.1 : -Math.sign(th) * (Math.abs(th) + .25 + R() * .5);
+        seg(Math.abs(t) * r, Math.sign(t) / r); seg(6 + R() * 22, 0); dir = R() < .85 ? -Math.sign(t) : Math.sign(t);
       }
     }
     const e = Math.abs(th) * 160; if (e > 6) seg(e, -Math.sign(th) / 160);
@@ -145,6 +145,9 @@ export class Track {
     this.traffic = []; for (let i = 0; i < st.traffic; i++) { const s = 170 + (this.L - 300) * (i + .3 + R() * .5) / st.traffic, on = i < 0 ? 0 : (i % Math.max(1, Math.round(st.traffic / Math.max(1, st.oncoming || .001))) === 1 && st.oncoming); this.traffic.push({ s, dir: on ? -1 : 1, d: (on ? -1 : 1) * hw * .48, v: (on ? 11 : 9 + this.idx * .9) + R() * 4, kind: st.trucks && R() < .5 ? 'truck' : ['0', '1', '3', '4'][(R() * 4) | 0] }); }
     this.winds = []; if (st.wind) for (let s = 380; s < this.L - 200; s += 330 + R() * 160) if (!inFeat(s) && !inFeat(s + 130)) this.winds.push({ s0: s, s1: s + 120, f: R() < .5 ? -1 : 1 });
     for (let s = 200, i = 0; s < this.L - 80; s += 170 + R() * 90, i++) P.push({ t: i % 4 === 3 ? 'fix' : 'nitro', s, d: [-.55, 0, .55][(R() * 3) | 0] * hw });
+    // yukarıdan düşen kar kütleleri ve altınlar
+    this.slabs = []; for (let i = 0; i < (st.slabs || 0); i++) { const s = place(85, false); if (s > 0) this.slabs.push({ s, r: 1.5 + R() * .6, aim: R() < .35 + this.idx * .06, d: (R() * 2 - 1) * hw * .6 }); }
+    this.coins = []; for (let s = 130, d = 0; s < this.L - 90; s += 95 + R() * 85) { d = (R() * 2 - 1) * hw * .6; const e = clamp(d + (R() * 2 - 1) * hw * .8, -hw * .7, hw * .7); for (let k = 0; k < 6; k++) { const q = s + k * 6.5, j = (q / DS) | 0; if (!this.gap[j]) this.coins.push({ s: q, d: lerp(d, e, smooth(0, 5, k)) }); } }
     for (const j of this.jumps) P.push({ t: 'nitro', s: j.i0 * DS - 130, d: 0 });
   }
 }
