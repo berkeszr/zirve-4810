@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Zirve 4810</title>
+<meta name="claude:search" content="Zirve 4810 is a 3D mountain climbing car racing game for phones, in Turkish. The player drives ten cars through ten stages from an alpine village to a snowy summit, dodging ice, rockfall, broken bridges, a blizzard and an avalanche. Touch or keyboard controls, garage, stage map, nitro and drifting. An arcade racer in the spirit of alpine tracks.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1a2b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zirve 4810">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Oyun sahnesi"></canvas>
+
+<section id="load" class="scr on">
+  <div class="lbox"><h1 class="logo">Zirve <b>4810</b></h1><p id="lname">On aşama, on araba, tek dağ</p>
+  <div class="lbar"><i id="lfill"></i></div><p id="lmsg">Oyun açılıyor</p><p id="ltip"></p></div>
+</section>
+
+<section id="home" class="scr">
+  <header><h1 class="logo">Zirve <b>4810</b></h1><nav><button class="ib" id="hSnd" aria-label="Ses"></button><button class="ib" id="hFull" aria-label="Tam ekran"></button><button class="ib" id="hSet" aria-label="Ayarlar"></button></nav></header>
+  <div class="hcard"><p class="sub" id="hNo"></p><h2 id="hName"></h2><p id="hHint"></p><p class="row"><span id="hStars" class="stars"></span><span id="hBest"></span></p></div>
+  <footer><button class="btn dark" id="hMap"><span id="hMapI"></span>Aşamalar</button><button class="btn dark" id="hGar"><span id="hGarI"></span>Garaj</button><button class="btn go" id="hGo">Tırman</button></footer>
+</section>
+
+<section id="map" class="scr solid">
+  <header><button class="ib" id="mBack" aria-label="Geri"></button><h2>Aşamalar</h2><span id="mTot" class="stars"></span></header>
+  <div id="mScroll"><div id="mWrap"></div></div>
+  <div id="mInfo"><div><h3 id="mName"></h3><p id="mHint"></p></div><button class="btn go" id="mSel">Seç</button></div>
+</section>
+
+<section id="gar" class="scr">
+  <header><button class="ib" id="gBack" aria-label="Geri"></button><div class="gt"><h2 id="gName"></h2><p id="gKind"></p></div></header>
+  <button class="arr l" id="gPrev" aria-label="Önceki araba"></button><button class="arr r" id="gNext" aria-label="Sonraki araba"></button>
+  <footer class="gf"><div id="gStats"></div><div class="gc"><div id="gCol"></div><button class="btn go" id="gSel">Bununla sür</button></div></footer>
+</section>
+
+<section id="set" class="scr dim"><div class="panel"><h2>Ayarlar</h2><div id="setRows"></div><div class="prow"><button class="btn dark" id="sReset">İlerlemeyi sıfırla</button><button class="btn go" id="sOk">Tamam</button></div></div></section>
+
+<section id="hud" class="scr">
+  <div id="hl"><div id="alt"><b id="hAlt">0</b><span>m</span></div><svg id="prof" viewBox="0 0 200 54" aria-hidden="true"><path id="pfB"/><path id="pfF"/><circle id="pfD" r="4.5"/></svg></div>
+  <div id="ht"><b id="hTime">0:00</b><div id="av"><span>Çığ</span><i><em id="avF"></em></i><b id="avM"></b></div></div>
+  <button class="ib" id="hPause" aria-label="Duraklat"></button>
+  <div id="spd"><b id="hSpd">0</b><span>km/sa</span><div class="hull"><i id="hHull"></i></div></div>
+  <div id="toast"></div><div id="cnt"></div><div id="ban"><h2></h2><p></p></div><div id="rkL" class="rk"></div><div id="rkR" class="rk"></div>
+  <div id="ctl"><div class="cb" id="bL"></div><div class="cb" id="bR"></div><div id="pad"><i></i></div><div class="cb sm" id="bGas"></div><div class="cb" id="bBrk"></div><div class="cb" id="bNit"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle id="nF" cx="50" cy="50" r="45" pathLength="100"/></svg><span></span></div></div>
+</section>
+<div id="fade"></div>
+
+<section id="pau" class="scr dim"><div class="panel small"><h2>Duraklatıldı</h2><button class="btn go" id="pGo">Devam et</button><button class="btn dark" id="pRe">Baştan başla</button><button class="btn dark" id="pSet">Ayarlar</button><button class="btn dark" id="pHome">Ana menü</button></div></section>
+
+<section id="res" class="scr dim"><div class="panel"><p class="sub" id="rSub"></p><h2 id="rTitle"></h2><div id="rStars" class="stars big"></div><div id="rGrid"></div><p id="rNew"></p><div class="prow"><button class="btn dark" id="rHome">Menü</button><button class="btn dark" id="rRe">Tekrar</button><button class="btn go" id="rNext">Sonraki aşama</button></div></div></section>
+
+<noscript>Oyun için JavaScript gerekli.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

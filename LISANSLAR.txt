@@ -1,0 +1,4 @@
+Zirve 4810
+three.js (vendor/three.js): MIT Lisansı, (c) three.js authors, https://threejs.org
+Saira Condensed yazı tipi (fonts/): SIL Open Font License 1.1, (c) The Saira Project Authors
+Araba modelleri, dağ, dokular ve sesler oyunun kendi kodunda üretilir.
