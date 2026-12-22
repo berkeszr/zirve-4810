@@ -8,6 +8,7 @@ import { CARS, TRUCK, buildCar, Dents } from './cars.js';
 import { Sim, bot } from './sim.js';
 import { World, label } from './world.js';
 import { Post } from './post.js';
+import { GDT } from './net.js';
 import { Particles, Debris, Skids, Snowfall, flame, blob, shardGeo, chunkGeo, neonGlow } from './fx.js';
 
 export const QUAL = {
@@ -43,7 +44,7 @@ export class Game {
   }
   async load(stage, car) {
     const id = this.loadId = (this.loadId || 0) + 1; this.mode = 'load'; this.ui.loading(0, 'Rota çiziliyor', stage); await new Promise(r => setTimeout(r, 40)); if (id !== this.loadId) return;
-    this.world?.dispose(); this.idx = stage; this.st = STAGES[stage]; this.T = new Track(this.st, stage); const w = new World(this.T, this.st, stage, this.Q, this.r); let t = performance.now();
+    this.gm = null; this.ghost = null; this.world?.dispose(); this.idx = stage; this.st = STAGES[stage]; this.T = new Track(this.st, stage); const w = new World(this.T, this.st, stage, this.Q, this.r); let t = performance.now();
     for (const [p, msg] of w.build()) if (performance.now() - t > 28) { this.ui.loading(p * .9, msg, stage); await new Promise(r => setTimeout(r)); if (id !== this.loadId) return w.dispose(); t = performance.now(); }
     this.world = w; const s = w.scene; this.parts = new Particles(s, this.Q.part); this.skids = new Skids(s); this.deb = new Debris(s, chunkGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 }), 46); this.shard = new Debris(s, shardGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .35, metalness: .55, side: THREE.DoubleSide }), 60); { const li = this.parts.u.li.value; this.st.night ? li.setRGB(.2, .26, .42) : li.set(this.st.sky.sun).lerp(new THREE.Color(1, 1, 1), .55).multiplyScalar(this.st.storm ? .8 : 1); }
     const st = this.st; this.snow = st.snow > .4 && this.qn ? new Snowfall(s, st.storm ? (this.qn === 'dusuk' ? 1600 : 3200) : 420, st.storm) : null;
@@ -59,7 +60,7 @@ export class Game {
     if (!k || !this.car) return; for (const f of this.fl) { f.material.uniforms.c1.value.setRGB(...k.f[0]); f.material.uniforms.c2.value.setRGB(...k.f[1]); } this.smk = k.s; this.neon.visible = !!k.n; if (k.n) this.neon.material.color.setRGB(...k.n).multiplyScalar(this.st.night || this.st.storm ? .8 : .42);
   }
   reset(race = false) {
-    this.shown = false; this.won = undefined; this.finT = 0; this.lastL = 0; this.flash = 0; this.slowmo = 0; this.dents?.repair(1); this.sim = new Sim(this.T, this.ui.spec(this.ci), race && CARS[this.cls()], this.ui.lig?.() || 0, RIVALS.length); this.sim.ease = this.ui.ease(this.idx); this.done = MISSIONS[this.idx].map(() => 0); this.coinRun = 0; this.camYaw = this.sim.dir; this.gr = 0; this.shake = 0; this.fov = 62; this.boulderWarn = 0; this.skids.last = {}; for (const o of this.act || []) o.reset?.(); this.bindActors();
+    this.shown = false; this.won = undefined; this.finT = 0; this.lastL = 0; this.flash = 0; this.slowmo = 0; this.dents?.repair(1); const L = race && this.live, own = this.ui.spec(this.ci), f = CARS[this.idx]; this.sim = L ? new Sim(this.T, { ...own, top: f.top, acc: f.acc, grip: f.grip, nitro: f.nitro, tough: f.tough }, f, 0, 7, L.grid) : new Sim(this.T, own, race && CARS[this.cls()], this.ui.lig?.() || 0, RIVALS.length); this.sim.ease = L ? 1 : this.ui.ease(this.idx); this.done = MISSIONS[this.idx].map(() => 0); this.coinRun = 0; this.camYaw = this.sim.dir; this.gr = 0; this.shake = 0; this.fov = 62; this.boulderWarn = 0; this.skids.last = {}; for (const o of this.act || []) o.reset?.(); this.bindActors();
   }
   actors() { // engeller, trafik, toplanacaklar
     const s = this.world.scene, T = this.T, W = this.world, add = o => (s.add(o), o); this.meshes = { obs: [], pick: [], bould: [], tr: [] }; const S = (c, r = .8, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...o });
@@ -85,17 +86,29 @@ export class Game {
     T.traffic.forEach((t, i) => { const g = trafficCar(t.kind, i); g.visible = false; g.rotation.order = 'YXZ'; this.meshes.tr.push(add(g)); });
   }
   // rakiplerin sınıfı: Bronz'da aşamaya göre, üst liglerde senin arabana göre
-  cls() { return this.ui.lig?.() ? Math.max(this.idx, this.ci) : this.idx; }
+  cls() { return this.live ? this.idx : this.ui.lig?.() ? Math.max(this.idx, this.ci) : this.idx; }
   rivMesh() {
-    const k0 = this.cls(); if (this.meshes.riv) { if (this.rk === k0) return; this.meshes.riv.forEach(g => { g.removeFromParent(); g.userData.tag.material.map.dispose(); }); } this.rk = k0;
-    for (const [k, b] of baked) if (k[0] === 'r' && Math.abs(+k.slice(1) - k0) > 1) { for (const q of ['body', 'paint', 'glow']) b[q]?.dispose(); baked.delete(k); }
-    this.meshes.riv = RIVALS.map(([name, color, off]) => { const g = trafficCar(String(clamp(k0 + off, 0, 9)), 0, color); g.rotation.order = 'YXZ'; const tg = new THREE.Sprite(new THREE.SpriteMaterial({ map: label(name, 256, 72, { bg: '#0b1a2b', size: .8, weight: 700 }), transparent: true, opacity: .85, depthWrite: false })); tg.scale.set(1.7, .48, 1); tg.position.y = 2.15; g.add(tg); g.userData.tag = tg; g.userData.fl = g.userData.tips.slice(0, 2).map(p => { const f = flame(); f.position.copy(p); f.visible = false; g.add(f); return f; }); const b = blob(); b.scale.set(2.6, 1, 5.6); b.position.y = .035; g.add(b); g.visible = false; this.world.scene.add(g); return g; });
+    const k0 = this.cls(), L = this.live?.roster || RIVALS.map(([n, c, o]) => [n, c, clamp(k0 + o, 0, 9)]), key = JSON.stringify(L); if (this.meshes.riv) { if (this.rk === key) return; this.meshes.riv.forEach(g => { g.removeFromParent(); g.userData.tag.material.map.dispose(); }); } this.rk = key;
+    for (const [k, b] of baked) if (k[0] === 'r' && !L.some(q => q[2] === +k.slice(1))) { for (const q of ['body', 'paint', 'glow']) b[q]?.dispose(); baked.delete(k); }
+    this.meshes.riv = L.map(([name, color, kind, peer]) => { const g = trafficCar(String(kind), 0, color); g.rotation.order = 'YXZ'; const tg = new THREE.Sprite(new THREE.SpriteMaterial({ map: label(name, 256, 72, { bg: peer ? '#e3141d' : '#0b1a2b', size: .8, weight: 700 }), transparent: true, opacity: .85, depthWrite: false })); tg.scale.set(1.7, .48, 1); tg.position.y = 2.15; g.add(tg); g.userData.tag = tg; g.userData.fl = g.userData.tips.slice(0, 2).map(p => { const f = flame(); f.position.copy(p); f.visible = false; g.add(f); return f; }); const b = blob(); b.scale.set(2.6, 1, 5.6); b.position.y = .035; g.add(b); g.visible = false; this.world.scene.add(g); return g; });
   }
   bindActors() { const M = this.meshes; if (!M) return; M.obs.forEach(m => m.visible = true); M.pick.forEach(m => m.visible = true); M.bould.forEach(m => m.visible = false); M.tr.forEach(m => m.visible = false); M.slab.forEach(m => m.visible = false); this.mark.forEach(m => m.visible = false); M.riv.forEach(m => m.visible = false); }
-  menu() { this.mode = 'menu'; this.reset(); this.menuT = 0; this.garage = false; }
-  begin() { this.rivMesh(); this.reset(true); this.mode = 'intro'; this.introT = 0; this.ui.hud(true); this.au.hot = 1; this.ui.banner(this.st.name, this.st.hint, 2.6); }
+  // hayalet: { name, car, time_ms, S: [[s, d, kayma], ...] }
+  setGhost(g) {
+    if (this.gm) { this.gm.removeFromParent(); this.gm.userData.tag.material.map.dispose(); this.gm = null; } this.ghost = g?.S?.length > 5 ? g : null; if (!this.ghost || !this.world) return;
+    const m = this.gm = trafficCar(String(clamp(g.car | 0, 0, 9)), 0, 0x9fe3ff); m.children.forEach(c => { c.material = c.material.clone(); Object.assign(c.material, { transparent: true, opacity: .34 }); c.castShadow = false; }); const t = new THREE.Sprite(new THREE.SpriteMaterial({ map: label(g.name, 256, 72, { bg: '#1c86c9', size: .8, weight: 700 }), transparent: true, opacity: .8, depthWrite: false })); t.scale.set(1.7, .48, 1); t.position.y = 2.15; m.add(t); m.userData.tag = t; m.rotation.order = 'YXZ'; m.visible = false; this.world.scene.add(m);
+  }
+  ghostUpdate() {
+    const m = this.gm, g = this.ghost, s = this.sim; if (!m) return; if (this.live || !['run', 'count'].includes(this.mode)) { m.visible = false; return; } const S = g.S, f = Math.min(S.length - 1.001, s.time / GDT), i = f | 0, u = f - i, q = k => S[clamp(k, 0, S.length - 1)], cr = c => { const a = q(i - 1)[c], b = q(i)[c], d = q(i + 1)[c], e = q(i + 2)[c]; return b + .5 * u * (d - a + u * (2 * a - 5 * b + 4 * d - e + u * (3 * (b - d) + e - a))); };
+    const G = { s: clamp(cr(0), 0, this.T.L + 200), d: cr(1) }; s.rivY(G); const a = this.T.at(G.s, G.d), ds = G.s - s.s; m.visible = ds < 420 && ds > -30 && !(Math.abs(ds) < 3 && Math.abs(G.d - s.d) < 1); m.position.set(a.x, G.y, a.z); m.rotation.set(Math.atan(G.gr), -a.th - cr(2), -a.bank); m.userData.tag.visible = ds > 5;
+  }
+  gap() { // hayalete göre fark (sn): + geride
+    if (!this.gm || this.live || this.mode !== 'run' || this.sim.time < 2) return null; const S = this.ghost.S, x = this.sim.s; let a = 0, b = S.length - 1; if (x >= S[b][0]) return null; while (b - a > 1) { const m = (a + b) >> 1; S[m][0] <= x ? a = m : b = m; } return this.sim.time - (a + (x - S[a][0]) / Math.max(.01, S[b][0] - S[a][0])) * GDT;
+  }
+  menu() { this.live = null; this.mode = 'menu'; this.reset(); this.menuT = 0; this.garage = false; }
+  begin(live = null) { this.live = live; this.rivMesh(); this.reset(true); this.mode = 'intro'; this.introT = 0; this.ui.hud(true); this.au.hot = 1; this.ui.banner(this.st.name, live ? 'Herkes eşit güçte' : this.st.hint, 2.6); if (live) { this.mode = 'count'; this.cnt = 3.2; this.lastC = 9; this.camera(0, true); } }
   skip() { if (this.mode === 'intro' && this.introT > .4) this.introT = 99; }
-  pause(p) { if (p && ['run', 'count', 'intro'].includes(this.mode)) { this.pm = this.mode; this.mode = 'pause'; this.au.suspend(true); return true; } if (!p && this.mode === 'pause') { this.mode = this.pm; this.au.suspend(false); this.last = 0; } }
+  pause(p) { if (p && !this.live && ['run', 'count', 'intro'].includes(this.mode)) { this.pm = this.mode; this.mode = 'pause'; this.au.suspend(true); return true; } if (!p && this.mode === 'pause') { this.mode = this.pm; this.au.suspend(false); this.last = 0; } }
   loop(ts) {
     this.raf = requestAnimationFrame(this.loop); const dt0 = this.last ? (ts - this.last) / 1000 : 1 / 60; this.last = ts; const dt = Math.min(dt0, .05); if (!this.world || this.mode === 'load' || this.mode === 'boot' || this.mode === 'pause' || document.hidden) return; this.adapt(dt0); this.frame(dt); this.render();
   }
@@ -106,14 +119,15 @@ const fl = this.Q.floor || .65;
     else if (this.ft > 21.5 && this.scale > fl) { this.ceil = this.scale; this.scale = Math.max(fl, this.scale * (this.ft > 32 ? .82 : .92)); this.at = 0; this.ft = 16; this.resize(); } else if (this.ft < 17.4 && this.scale < 1 && this.at > 7 && this.scale * 1.08 < (this.ceil || 9)) { this.scale = Math.min(1, this.scale * 1.08); this.at = 0; this.resize(); }
   }
   frame(dt) {
-    this.t += dt; const s = this.sim, slow = this.slowmo > 0 ? .35 : 1; this.slowmo = Math.max(0, (this.slowmo || 0) - dt);
+    this.t += dt; const s = this.sim, slow = this.slowmo > 0 && !this.live ? .35 : 1; this.slowmo = Math.max(0, (this.slowmo || 0) - dt);
     if (this.mode === 'intro') { this.introT += dt; if (this.introT > 3.4) { this.mode = 'count'; this.cnt = 3.2; this.lastC = 9; } }
     else if (this.mode === 'count') { this.cnt -= dt; const c = Math.ceil(this.cnt - .2); if (c !== this.lastC) { this.lastC = c; if (c > 0) { this.ui.count(c); this.au.play('beep'); } else { this.ui.count('BAS!'); this.au.play('go'); this.mode = 'run'; this.lastP = 0; s.go(); if (s.av) this.ui.toast('Çığ koptu, kaç!', 'warn'); } } }
     if (this.mode === 'run' || this.mode === 'fin') {
       const inp = this.auto ? bot(s, this.auto) : this.inp, n = Math.max(1, Math.ceil(dt * slow * 120)); for (let i = 0; i < n; i++) s.step(dt * slow / n, inp); for (const e of s.ev) this.event(e); s.ev.length = 0;
-      if (this.mode === 'run') { MISSIONS[this.idx].forEach((m, i) => { if (!this.done[i] && missionOk(m, s, false)) { this.done[i] = 1; this.ui.toast('Görev tamam: ' + missionText(m), 'good'); this.au.play('fix'); } }); if (this.lastP && s.place !== this.lastP) { if (s.place < this.lastP) { this.ui.toast(`${s.place}. sıraya çıktın!`, 'good'); this.au.play('pick'); } } this.lastP = s.place; }
-      else { this.finT += dt; if (this.won && Math.random() < dt * 5) this.firework(); if (this.finT > (this.won ? 3.4 : 1.9) && !this.shown) { this.shown = true; MISSIONS[this.idx].forEach((m, i) => { if (missionOk(m, s, true)) this.done[i] = 1; }); this.ui.result(this.won, this.idx, s.time, s.stats, s.place, this.done); } }
+      if (this.mode === 'run') { if (!this.live) MISSIONS[this.idx].forEach((m, i) => { if (!this.done[i] && missionOk(m, s, false)) { this.done[i] = 1; this.ui.toast('Görev tamam: ' + missionText(m), 'good'); this.au.play('fix'); } }); if (this.lastP && s.place !== this.lastP) { if (s.place < this.lastP && s.time > 5) { this.ui.toast(`${s.place}. sıraya çıktın!`, 'good'); this.au.play('pick'); } } this.lastP = s.place; }
+      else { this.finT += dt; if (this.won && Math.random() < dt * 5) this.firework(); if (this.finT > (this.won ? 3.4 : 1.9) && !this.shown) { this.shown = true; if (this.live) return this.ui.netResult(s.place, s.time, s.stats); MISSIONS[this.idx].forEach((m, i) => { if (missionOk(m, s, true)) this.done[i] = 1; }); this.ui.result(this.won, this.idx, s.time, s.stats, s.place, this.done); } }
     }
+    if (this.live && (this.mode === 'run' || this.mode === 'fin')) this.live.tick(s, dt); this.ghostUpdate();
     this.actorsUpdate(dt); this.carUpdate(dt * slow); this.camera(dt); this.particles(dt * slow); const st = this.st; this.world.update(this.t, this.cam, this.car.group.position);
     const v = s.v, on = this.mode === 'run' || this.mode === 'count' || this.mode === 'fin', av = s.av ? clamp(1 - (s.s - s.av.s) / 170) : 0; this.au.engine(v, s.vmax, this.mode === 'run' && this.inp.gas, s.boost, on, { slip: s.drift ? 1 : Math.abs(s.slip) * 1.2, scrape: s.scrape, air: s.air, ice: this.T.ice[s.a.i || 0] > .4, av: this.mode === 'run' ? av : 0, storm: st.storm });
     if (this.mode !== 'menu') this.ui.tick(this, dt);
@@ -143,7 +157,7 @@ const fl = this.Q.floor || .65;
         if (k === 'snowball') { A.play('snow'); A.play('land', .8); smoke(p, 22, [.96, .98, 1], 3, .8, 3.4, .55); bits(this.deb, p, 14, [0xf4f8fd, 0xe2ebf5], .24, 0, 0, 6); break; }
         A.play('crash', pw); sparks(p, k === 'log' ? 8 : 34, 0, 0, 15); bits(this.shard, p, 9 + pw * 8, metal, .3, 0, 0, 8); for (let i = 0; i < 26; i++) P.add(p[0], p[1] + .3, p[2], fx * s.v * (.4 + R() * .5) + (R() - .5) * 9, 1 + R() * 6, fz * s.v * (.4 + R() * .5) + (R() - .5) * 9, { life: .5 + R() * .6, s0: .02, s1: .015, col: [1.4, 1.7, 2], al: 1, g: 14, drag: .5, glow: 1, fl: y + .02 }); // cam kırıkları
         if (k === 'log') { bits(this.deb, p, 16, [0x5a3a22, 0xc79a62, 0x7a5232], .26, 0, 0, 8); smoke(p, 6, [.55, .43, .32], 1.8, .45); } else if (k === 'car') { bits(this.shard, p, 9, [0xb8c0c8, 0x24272b, 0x8a1c1c], .34, 0, 0, 9); smoke(p, 6, [.42, .42, .44], 1.9, .42); } else if (k === 'block') { bits(this.shard, p, 10, [0xe3141d, 0xffffff], .4, 0, 0, 8); } else { bits(this.deb, p, 20, [0x5f5953, 0x3d3935, 0x77706a, 0xdfe7ef], .34, 0, 0, 8); smoke(p, 12, snowy ? [.86, .89, .94] : [.58, .53, .47], 2.7, .6, 2); } break; }
-      case 'takedown': { const q = Math.sign(e.o.d - s.d) || 1, p = crunch(q > 0 ? 'r' : 'l', .04); A.play('crash', .8); shake(.55, .28); sparks(p, 44, rx * q * .6, rz * q * .6, 16); bits(this.shard, p, 16, [0x24272b, 0xb8c0c8, e.riv ? RIVALS[e.o.i][1] : 0x8a1c1c], .34, rx * q * .6, rz * q * .6, 9); smoke(p, 6, [.45, .45, .47], 2, .4); U.toast(e.riv ? `${RIVALS[e.o.i][0]} yoldan çıktı!` : 'Devirdin! +Nitro', 'good'); buzz(60); break; }
+      case 'takedown': { if (e.riv && this.live) this.live.hit(e.o.id); const q = Math.sign(e.o.d - s.d) || 1, p = crunch(q > 0 ? 'r' : 'l', .04); A.play('crash', .8); shake(.55, .28); sparks(p, 44, rx * q * .6, rz * q * .6, 16); bits(this.shard, p, 16, [0x24272b, 0xb8c0c8, e.riv ? (this.live?.roster || RIVALS)[e.o.i][1] : 0x8a1c1c], .34, rx * q * .6, rz * q * .6, 9); smoke(p, 6, [.45, .45, .47], 2, .4); U.toast(e.riv ? `${(this.live?.roster || RIVALS)[e.o.i][0]} yoldan çıktı!` : 'Devirdin! +Nitro', 'good'); buzz(60); break; }
       case 'rivhit': { const a = this.T.at(e.o.s, e.o.d); if (Math.abs(e.g) < 160) { smoke([a.x, a.y + .4, a.z], 12, [.96, .98, 1], 2.6, .75, 3, 0); if (Math.abs(e.g) < 60) A.play('snow'); } break; }
       case 'slab': { const a = this.T.at(e.o.s, 0), m = this.T.side[a.i] >= 0 ? 1 : -1; e.o.sx = m * 11; if (this.t - (this.sw || -9) > .7) { this.sw = this.t; A.play('warn'); } break; }
       case 'slabhit': { const o = e.o, a = this.T.at(o.s, o.d), near = clamp(1 - Math.abs(e.g) / 60); A.hit(500, 70, .5, .25 + near * .6); shake(near * .5); for (let i = 0; i < 20; i++) { const g = R() * 6.28, v = 4 + R() * 7; P.add(a.x + Math.cos(g) * o.r * .6, a.y + .1, a.z + Math.sin(g) * o.r * .6, Math.cos(g) * v, 1 + R() * 3.5, Math.sin(g) * v, { life: .9 + R() * .9, s0: .7, s1: 2.4 + R() * 1.6, col: [.95, .97, 1], al: .75, drag: 2.4, g: .5 }); } for (let i = 0; i < 9; i++) { const g = R() * 6.28; this.deb.add(a.x, a.y + .4, a.z, Math.cos(g) * 6, 3 + R() * 4, Math.sin(g) * 6, .1 + R() * .3, 0xf0f5fb, a.y); } break; }
@@ -158,7 +172,7 @@ const fl = this.Q.floor || .65;
         if (e.why === 'wreck') { const p = at(0, .7, -L * .3); for (let i = 0; i < 5; i++) dent([(R() - .5) * W, .5 + R() * .6, (R() - .5) * L], [(R() - .5), -.7, (R() - .5) * 1.4], .16 + R() * .1, .9); sparks(p, 70, 0, 0, 17); bits(this.shard, p, 30, metal, .5, 0, 0, 10); smoke(p, 18, [.2, .2, .21], 3.4, .75, 3.2, .25); smoke(p, 8, [.55, .55, .56], 2.6, .5, 2, .3); } else if (e.why === 'avalanche') smoke([x, y + 1, z], 40, [.96, .98, 1], 6, .9, 3, .6);
         U.fade(1.25); buzz([80, 40, 120]); break; }
       case 'respawn': if (s.hull > 95) this.dents.repair(1); this.camYaw = s.dir; this.camera(0, true); this.skids.last = {}; break;
-      case 'finish': this.mode = 'fin'; this.won = s.place < 4; this.finT = 0; this.shown = false; A.play(this.won ? 'win' : 'lose'); A.hot = 0; U.count(s.place === 1 ? 'BİRİNCİ!' : `${s.place}. OLDUN`); if (this.won) for (let i = 0; i < 4; i++) this.firework(); break;
+      case 'finish': this.live?.fin(s.wall); this.mode = 'fin'; this.won = s.place < 4; this.finT = 0; this.shown = false; A.play(this.won ? 'win' : 'lose'); A.hot = 0; U.count(s.place === 1 ? 'BİRİNCİ!' : `${s.place}. OLDUN`); if (this.won) for (let i = 0; i < 4; i++) this.firework(); break;
     }
   }
   firework() { const s = this.sim, a = this.T.at(this.T.finish + 10 + Math.random() * 60, (Math.random() - .5) * 50), y = a.y + 13 + Math.random() * 15, C = [[7, 1.2, .8], [7, 5, 1], [1, 3.6, 7], [6, 6, 6]][(Math.random() * 4) | 0]; for (let i = 0; i < 34; i++) { const u = Math.random() * 2 - 1, f = Math.random() * 6.283, q = Math.sqrt(1 - u * u), v = 15 + Math.random() * 4; this.parts.add(a.x, y, a.z, Math.cos(f) * q * v, u * v, Math.sin(f) * q * v, { life: 1.1 + Math.random() * .7, s0: .12, s1: .04, col: C, al: 1, g: 5, drag: 1.7, glow: 1 }); } this.au.play('boom'); }

@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="v5/css/style.css">
+<link rel="stylesheet" href="v6/css/style.css">
 </head>
 <body>
 <canvas id="c" aria-label="Oyun sahnesi"></canvas>
@@ -25,8 +25,8 @@
 
 <section id="home" class="scr">
   <header><h1 class="logo">Zirve <b>4810</b></h1><nav><span class="cash" id="hCash"></span><button class="ib" id="hSnd" aria-label="Ses"></button><button class="ib" id="hFull" aria-label="Tam ekran"></button><button class="ib" id="hSet" aria-label="Ayarlar"></button></nav></header>
-  <div class="hcard"><p class="sub" id="hNo"></p><p id="hDay"></p><h2 id="hName"></h2><p id="hHint"></p><p class="row"><span id="hStars" class="stars"></span><span id="hBest"></span></p><ul id="hMis" class="mis"></ul></div>
-  <footer><button class="btn dark" id="hMap"><span id="hMapI"></span>Aşamalar</button><button class="btn dark" id="hGar"><span id="hGarI"></span>Garaj</button><button class="btn go" id="hGo">Tırman</button></footer>
+  <div class="hcard"><p class="sub" id="hNo"></p><p id="hDay"></p><h2 id="hName"></h2><p id="hHint"></p><p class="row"><span id="hStars" class="stars"></span><span id="hBest"></span></p><p id="hGh"></p><ul id="hMis" class="mis"></ul></div>
+  <footer><button class="btn dark" id="hMap"><span id="hMapI"></span>Aşamalar</button><button class="btn dark" id="hGar"><span id="hGarI"></span>Garaj</button><button class="btn dark" id="hNet"><span id="hNetI"></span>Çevrimiçi</button><button class="btn go" id="hGo">Tırman</button></footer>
 </section>
 
 <section id="map" class="scr solid">
@@ -41,11 +41,24 @@
   <footer class="gf"><div id="gStats"></div><div class="gc"><div class="sg" id="gTab"></div><div id="gCol"></div><button class="btn go" id="gSel">Bununla sür</button></div></footer>
 </section>
 
-<section id="set" class="scr dim"><div class="panel"><h2>Ayarlar</h2><div id="setRows"></div><div class="prow"><button class="btn dark" id="sReset">İlerlemeyi sıfırla</button><button class="btn go" id="sOk">Tamam</button></div></div></section>
+<section id="set" class="scr dim"><div class="panel"><h2>Ayarlar</h2><div id="setRows"></div><div class="prow"><button class="btn dark" id="sDel">Çevrimiçi kaydımı sil</button><button class="btn dark" id="sReset">İlerlemeyi sıfırla</button><button class="btn go" id="sOk">Tamam</button></div></div></section>
+
+<section id="net" class="scr solid">
+  <header><button class="ib" id="nBack" aria-label="Geri"></button><h2>Çevrimiçi</h2><div class="sg" id="nTabs"><button data-t="yaris">Yarış</button><button data-t="sira">Sıralama</button><button data-t="hafta">Haftalık lig</button></div><b id="nWho"></b></header>
+  <p id="nMsg" role="status"></p>
+  <div id="nForm"><h3>Takma adını seç</h3><p>Diğer oyuncular bu adı görür. Gerçek adını yazma. Başka hiçbir bilgi istemiyoruz.</p><div class="nr"><input id="nName" maxlength="14" placeholder="Örneğin DağKurdu" aria-label="Takma ad" autocomplete="off"><button class="btn go" id="nSave">Kaydet</button></div></div>
+  <div id="nBody"></div>
+</section>
+
+<section id="lob" class="scr dim"><div class="panel"><div class="lh"><button class="ib" id="loBack" aria-label="Odadan çık"></button><h2 id="loCode"></h2><button class="btn dark" id="loShare">Davet et</button></div>
+  <div class="nst"><button class="ib" id="loP" aria-label="Önceki aşama"></button><b id="loStage"></b><button class="ib" id="loN" aria-label="Sonraki aşama"></button></div>
+  <div id="loWho"></div><div class="lf"><div><p id="loMsg" role="status"></p><p id="loTip"></p></div><button class="btn go" id="loGo">Başlat</button></div></div></section>
+
+<section id="end" class="scr dim"><div class="panel"><p class="sub">Canlı yarış</p><h2 id="eTitle"></h2><div id="eList" class="nl"></div><p id="eCash"></p><p id="eNet"></p><div class="prow"><button class="btn dark" id="eHome">Menü</button><button class="btn go" id="eAgain">Yeni yarış</button></div></div></section>
 
 <section id="hud" class="scr">
   <div id="hl"><div id="alt"><b id="hAlt">0</b><span>m</span></div><svg id="prof" viewBox="0 0 200 54" aria-hidden="true"><path id="pfB"/><path id="pfF"/><circle id="pfD" r="4.5"/></svg></div>
-  <div id="ht"><b id="hPos">1</b><span id="hTime">0:00</span><div id="av"><span>Çığ</span><i><em id="avF"></em></i><b id="avM"></b></div></div>
+  <div id="ht"><b id="hPos">1</b><span id="hTime">0:00</span><span id="hGap"></span><div id="av"><span>Çığ</span><i><em id="avF"></em></i><b id="avM"></b></div></div>
   <button class="ib" id="hPause" aria-label="Duraklat"></button>
   <div id="spd"><b id="hSpd">0</b><span>km/sa</span><div class="hull"><i id="hHull"></i></div><p id="hCoin"></p></div>
   <div id="dr"><b id="drP">0</b><span id="drM">x1</span><i><em id="drF"></em></i></div>
@@ -59,11 +72,11 @@
 
 <section id="gift" class="scr dim"><div class="panel"><h2>Günlük hediye</h2><p id="gfT">Her gün bir hediye. Gün kaçırırsan kaldığın yerden devam edersin.</p><div id="gfB"></div><button class="btn go" id="gfGo">Hediyeyi al</button></div></section>
 
-<section id="pau" class="scr dim"><div class="panel small"><h2>Duraklatıldı</h2><ul id="pMis" class="mis"></ul><button class="btn go" id="pGo">Devam et</button><button class="btn dark" id="pRe">Baştan başla</button><button class="btn dark" id="pSet">Ayarlar</button><button class="btn dark" id="pHome">Ana menü</button></div></section>
+<section id="pau" class="scr dim"><div class="panel small"><h2 id="pT">Duraklatıldı</h2><ul id="pMis" class="mis"></ul><button class="btn go" id="pGo">Devam et</button><button class="btn dark" id="pRe">Baştan başla</button><button class="btn dark" id="pSet">Ayarlar</button><button class="btn dark" id="pHome">Ana menü</button></div></section>
 
-<section id="res" class="scr dim"><div class="panel"><p class="sub" id="rSub"></p><h2 id="rTitle"></h2><div id="rStars" class="stars big"></div><div id="rGrid"></div><ul id="rMis" class="mis"></ul><p id="rSer"></p><p id="rNew"></p><div class="prow"><button class="btn dark" id="rHome">Menü</button><button class="btn dark" id="rRe">Tekrar</button><button class="btn go" id="rNext">Sonraki aşama</button></div></div></section>
+<section id="res" class="scr dim"><div class="panel"><p class="sub" id="rSub"></p><h2 id="rTitle"></h2><div id="rStars" class="stars big"></div><div id="rGrid"></div><ul id="rMis" class="mis"></ul><p id="rSer"></p><p id="rNew"></p><p id="rNet"></p><div class="prow"><button class="btn dark" id="rHome">Menü</button><button class="btn dark" id="rRe">Tekrar</button><button class="btn go" id="rNext">Sonraki aşama</button></div></div></section>
 
 <noscript>Oyun için JavaScript gerekli.</noscript>
-<script type="module" src="v5/js/main.js"></script>
+<script type="module" src="v6/js/main.js"></script>
 </body>
 </html>

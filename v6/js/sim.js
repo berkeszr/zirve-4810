@@ -4,14 +4,17 @@ import { DS } from './track.js';
 const G = 17, SL = 1.3, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Sim {
-  constructor(track, car, race = false, lig = 0, count = 7) {
+  constructor(track, car, race = false, lig = 0, count = 7, live = null) {
+    this.live = live; this.wall = 0; this.rec = []; this.recT = 0; // live: { slot, peers: [{ id, slot }], bots: [{ id, slot }], host }
     this.T = track; this.c = car; this.W = car.b.W; this.L = car.b.L; this.ev = []; this.a = {}; this.b = {};
     this.vmax = car.top / 3.6; this.time = 0; this.nitro = .35; this.hull = 100; this.state = 'grid'; this.stats = { drift: 0, air: 0, near: 0, crash: 0, takedown: 0, maxV: 0 };
     this.obs = track.obs.map(o => ({ ...o })); this.pick = track.pick.map(o => ({ ...o })); this.bould = track.bould.map(o => ({ ...o, on: 0 })); this.traffic = track.traffic.map(o => ({ ...o, y: 0 }));
     this.coins = track.coins.map(o => ({ ...o })); this.slabs = track.slabs.map(o => ({ ...o, on: 0 })); this.zone = { f: 0, b: 0, l: 0, r: 0 }; Object.assign(this.stats, { coin: 0, chain: 0, airSum: 0, driftPts: 0 }); this.chain = 0; this.mult = 1; this.link = 0; this.dT = 0; this.mini = 0; this.hold = 0; this.place_ = 1; this.bumpT = 0;
     this.lig = lig; const lv = this.lv = Math.min(1, track.idx / 12 + lig * .3); // bot ustalığı 0..1
-    this.riv = race ? Array.from({ length: count }, (_, i) => { const g = count - 1 - i, row = (g + 1) >> 1; return { i, s: track.start + row * 8.5, d: (g % 2 ? 1 : -1) * track.hw * .42, td: (g % 2 ? 1 : -1) * track.hw * .42, v: 0, slip: 0, out: 0, p: .965 - i * lerp(.024, .012, lv), y: 0, t: i * .03, nb: 5 + i * 1.7, nt: 0, ag: i % 3 === 0 }; }) : []; if (race) { this.base = race === true ? car : race; this.profile(); } this.ease = 1;
-    this.wind = 0; this.inv = 0; this.steer = 0; this.w = 0; this.slip = 0; this.drift = false; this.put(track.start, race ? track.hw * .42 : 0, 0);
+    this.riv = race ? Array.from({ length: count }, (_, i) => { const g = count - 1 - i, row = (g + 1) >> 1; return { i, s: track.start + row * 8.5, d: (g % 2 ? 1 : -1) * track.hw * .42, td: (g % 2 ? 1 : -1) * track.hw * .42, v: 0, slip: 0, out: 0, p: .965 - i * lerp(.024, .012, lv), y: 0, t: i * .03, nb: 5 + i * 1.7, nt: 0, ag: i % 3 === 0 }; }) : [];
+    const grid = g => ({ s: track.start + (g >> 1) * 8.5, d: (g % 2 ? -1 : 1) * track.hw * .42 });
+    if (live) this.riv = [...live.peers.map(p => ({ ...p, peer: 1, remote: 1 })), ...live.bots.map(p => ({ ...p, remote: live.host ? 0 : 1 }))].map((p, i) => { const g = grid(p.slot), k = Math.max(0, i - live.peers.length); return { ...p, i, ...g, td: g.d, v: 0, slip: 0, out: 0, p: .965 - k * lerp(.03, .016, lv), y: 0, t: i * .03, nb: 5 + i * 1.7, nt: 0, ag: i % 3 === 0, R: { s: g.s, d: g.d, v: 0, slip: 0, age: 0 } }; }); if (race) { this.base = race === true ? car : race; this.profile(); } this.ease = 1;
+    this.wind = 0; this.inv = 0; this.steer = 0; this.w = 0; this.slip = 0; this.drift = false; { const g = live ? grid(live.slot) : { s: track.start, d: race ? track.hw * .42 : 0 }; this.put(g.s, g.d, 0); }
     if (track.st.avalanche) this.av = { s: -150, v: 0 };
   }
   put(s, d, v) { const a = this.T.at(s, d, this.a); Object.assign(this, { s, d, v, x: a.x, z: a.z, y: a.y, gy: a.y, vy: 0, air: false, airT: 0, dir: a.th, slip: 0, w: 0, drift: false, scrape: 0 }); }
@@ -33,9 +36,9 @@ export class Sim {
     this.put(s, 0, Math.min(this.vmax * .5, 30)); if (this.why !== 'fall') { this.hull = 100; for (const k in this.zone) this.zone[k] = 0; } else this.hull = Math.max(this.hull, 60); this.chain = 0; this.mult = 1; this.link = 0; this.mini = 0; this.inv = 2.2; this.state = 'run'; this.nitro = Math.max(this.nitro, .5); if (this.av) this.av.s = Math.min(this.av.s, s - 170); this.emit('respawn');
   }
   step(dt, inp) {
-    const T = this.T, c = this.c;
+    const T = this.T, c = this.c; if (this.state !== 'grid') this.wall += dt;
     if (this.state === 'grid' || this.state === 'done') { if (this.state === 'done') this.coast(dt); return; }
-    this.time += dt;
+    this.time += dt; if ((this.recT -= dt) <= 0) { this.recT += .4; this.rec.push([this.s, this.d, this.slip]); }
     if (this.state === 'dead') { this.deadT -= dt; this.v = damp(this.v, 0, 2.5, dt); if (this.why === 'fall') { this.vy -= G * dt; this.y += this.vy * dt; this.x += Math.sin(this.dir) * this.v * dt; this.z -= Math.cos(this.dir) * this.v * dt; } if (this.deadT <= 0) this.respawn(); this.world(dt); return; }
     this.inv = Math.max(0, this.inv - dt);
     const a = T.at(this.s, this.d, this.a), i = a.i, ice = this.air ? 0 : T.ice[i], rel = wrap(this.dir - a.th);
@@ -69,10 +72,13 @@ export class Sim {
     const p = T.project(this.x, this.z, this.s); this.s = p.s; this.d = p.d;
     this.vertical(dt); if (this.state !== 'run') return this.world(dt); this.edges(dt); this.hits(dt); this.world(dt);
     this.stats.maxV = Math.max(this.stats.maxV, this.v);
-    if (this.s >= T.finish && this.state === 'run') { if (this.chain) this.bank(); this.place_ = this.rank(); this.state = 'done'; this.emit('finish'); }
+    if (this.s >= T.finish && this.state === 'run') { if (this.chain) this.bank(); this.place_ = this.rank(); this.wall0 = this.wall; this.state = 'done'; this.emit('finish'); }
   }
   bank() { const n = Math.round(this.chain); this.link = 0; if (n > 80) { this.stats.chain = Math.max(this.stats.chain, n); this.stats.driftPts += n; this.emit('bank', { n }); } this.chain = 0; this.mult = 1; }
-  rank() { return 1 + this.riv.filter(q => q.s > this.s).length; }
+  rank() { return 1 + this.riv.filter(q => q.fin ? q.fin < this.wall : q.s > this.s).length; }
+  // ağdan gelen konum
+  remote(p) { const q = this.riv.find(q => q.id === p.id); if (!q || (!q.peer && this.live.host)) return; q.remote = 1; Object.assign(q.R, { s: p.s, d: p.d, v: p.v, slip: p.slip, age: 0 }); q.nit = p.nit; q.drift = p.drift; if (p.out && !q.out) { q.out = 2; q.sp = 1; } if (Math.abs(p.s - q.s) > 60) { q.s = p.s; q.d = p.d; } }
+  knock() { if (this.state !== 'run' || this.inv > 0) return false; this.v *= .5; this.drift = false; this.chain = 0; this.nitro = Math.max(0, this.nitro - .1); this.zone.b = Math.min(1, this.zone.b + .25); this.hull = Math.max(8, this.hull - 12); this.emit('bump', { f: 16, x: Math.random() - .5, rear: true }); return true; }
   get place() { return this.place_; } set place(v) { this.place_ = v; }
   coast(dt) { const a = this.T.at(this.s, this.d, this.a); this.v = damp(this.v, 0, .9, dt); this.dir = damp(this.dir, a.th - this.d * .01, 4, dt); this.x += Math.sin(this.dir) * this.v * dt; this.z -= Math.cos(this.dir) * this.v * dt; const p = this.T.project(this.x, this.z, this.s); this.s = p.s; this.d = p.d; this.y = this.T.at(this.s, this.d, this.a).y; this.slip = damp(this.slip, this.v > 6 ? .5 : .9, 1.2, dt); this.steer = damp(this.steer, 0, 5, dt); this.air = false; this.boost = false; this.drift = false; this.world(dt); }
   vertical(dt) {
@@ -124,7 +130,11 @@ export class Sim {
   }
   rivals(dt) {
     const T = this.T, lv = this.lv; for (const q of this.riv) {
-      if (this.state === 'grid') continue; if (q.out > 0) { q.out -= dt; q.v = damp(q.v, 4, 1.3, dt); if (q.out <= 0) { q.out = 0; q.d = clamp(q.d, -T.hw * .5, T.hw * .5); } }
+      if (this.state === 'grid') continue; if (!q.fin && q.s >= T.finish) q.fin = this.wall;
+      if (q.remote) { // başka telefondaki araç: son bilinen hızla ilerlet, yumuşakça düzelt
+        const r = q.R; r.age += dt; if (!q.peer && r.age > 2) { q.remote = 0; q.v = r.v; } else { if (r.age > 1.2) r.v = damp(r.v, 0, .8, dt); r.s += r.v * dt; q.v = r.v; q.s = Math.min(T.L + 260, Math.max(q.s, q.s + r.v * dt + (r.s - q.s) * Math.min(1, dt * 3.5))); q.d = damp(q.d, r.d, 5, dt); q.slip = damp(q.slip, r.slip, 6, dt); if (q.out > 0) q.out = Math.max(0, q.out - dt); this.rivY(q); continue; }
+      }
+      if (q.out > 0) { q.out -= dt; q.v = damp(q.v, 4, 1.3, dt); if (q.out <= 0) { q.out = 0; q.d = clamp(q.d, -T.hw * .5, T.hw * .5); } }
       const j = clamp((q.s / DS) | 0, 1, T.n - 8), g = q.s - this.s, rb = g > 0 ? 1 - clamp((g - 10 - lv * 25) / 200, 0, lerp(.36, .15, lv)) : 1 + clamp((-g - 30) / 300, 0, .11); let vt = this.vp[j + 2] * q.p * (.79 + T.idx * .0125 + this.lig * .065) * this.ease * rb;
       // nitro: ustalaştıkça daha sık ve düzlükte
       if ((q.nb -= dt) <= 0 && !q.out && this.time > 3) { let st = true; for (let k = 4; k < 44; k += 5) if (Math.abs(T.k[Math.min(T.n - 1, j + k)]) > 1 / 170) st = false; if (st) { q.nt = 1.1 + lv; q.nb = lerp(11, 5, lv) + q.i * .5; } else q.nb = .5; } q.nt = Math.max(0, q.nt - dt); if (q.nt > 0) vt = Math.min(vt * 1.13, vt + 9); if (q.s > T.L) vt *= Math.max(0, 1 - (q.s - T.L - 40 - q.i * 25) / 90);
@@ -134,7 +144,11 @@ export class Sim {
           if (f < b) { b = f; q.td = d; } } }
       q.d += clamp((q.td - q.d) * 2.4, -5.5, 5.5) * dt * Math.min(1, q.v / 8) * lerp(.75, 1.15, lv); q.slip = damp(q.slip, clamp(T.k[j] * q.v * .8 + (q.td - q.d) * .03, -.5, .5), 4, dt); q.drift = Math.abs(q.slip) > .2 && q.v > 14; q.nit = !q.out && q.nt > 0 && q.v > 12;
       if (!q.out) for (const o of this.slabs) if (o.on === 2 && !o.hit && Math.abs(o.s - q.s) < o.r + 2 && Math.abs(o.d - q.d) < o.r + .6) { o.hit = 1; q.out = 2.2; q.sp = 1; this.emit('rivhit', { o, g: q.s - this.s }); }
-      const m = T.jumps.find(m => j >= m.i0 - 1 && j < m.i1 + 3), a = T.at(q.s, q.d, this.b); q.y = a.y; q.gr = a.grade; if (m) { const f = clamp((q.s / DS - m.i0 + 1) / (m.i1 + 4 - m.i0)); q.y = lerp(T.y[m.i0 - 1], T.y[m.i1 + 3], f) + 4 * f * (1 - f) * 2.4; q.gr = .1 - f * .25; }
+      this.rivY(q);
+    }
+  }
+  rivY(q) {
+    { const T = this.T, j = clamp((q.s / DS) | 0, 1, T.n - 8), m = T.jumps.find(m => j >= m.i0 - 1 && j < m.i1 + 3), a = T.at(q.s, q.d, this.b); q.y = a.y; q.gr = a.grade; if (m) { const f = clamp((q.s / DS - m.i0 + 1) / (m.i1 + 4 - m.i0)); q.y = lerp(T.y[m.i0 - 1], T.y[m.i1 + 3], f) + 4 * f * (1 - f) * 2.4; q.gr = .1 - f * .25; }
     }
   }
   world(dt) { // trafik, kayalar, çığ

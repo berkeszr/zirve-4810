@@ -12,4 +12,4 @@ On aşamalı, on arabalı 3D dağ tırmanış yarışı. Tarayıcıda çalışı
 Telefon: sol/sağ düğmeleri, drift (fren) ve nitro. Klavye: yön tuşları, boşluk (drift), Shift (nitro), P (duraklat).
 
 ## Dosyalar
-`v5/js/stages.js` aşamalar, `v5/js/cars.js` arabalar, `v5/js/sim.js` fizik, `v5/js/world.js` dünya, `v5/js/main.js` menü.
+`v6/js/stages.js` aşamalar, `v6/js/cars.js` arabalar, `v6/js/sim.js` fizik, `v6/js/world.js` dünya, `v6/js/main.js` menü.
