@@ -25,12 +25,12 @@
 
 <section id="home" class="scr">
   <header><h1 class="logo">Zirve <b>4810</b></h1><nav><span class="cash" id="hCash"></span><button class="ib" id="hSnd" aria-label="Ses"></button><button class="ib" id="hFull" aria-label="Tam ekran"></button><button class="ib" id="hSet" aria-label="Ayarlar"></button></nav></header>
-  <div class="hcard"><p class="sub" id="hNo"></p><h2 id="hName"></h2><p id="hHint"></p><p class="row"><span id="hStars" class="stars"></span><span id="hBest"></span></p><ul id="hMis" class="mis"></ul></div>
+  <div class="hcard"><p class="sub" id="hNo"></p><p id="hDay"></p><h2 id="hName"></h2><p id="hHint"></p><p class="row"><span id="hStars" class="stars"></span><span id="hBest"></span></p><ul id="hMis" class="mis"></ul></div>
   <footer><button class="btn dark" id="hMap"><span id="hMapI"></span>Aşamalar</button><button class="btn dark" id="hGar"><span id="hGarI"></span>Garaj</button><button class="btn go" id="hGo">Tırman</button></footer>
 </section>
 
 <section id="map" class="scr solid">
-  <header><button class="ib" id="mBack" aria-label="Geri"></button><h2>Aşamalar</h2><span id="mTot" class="stars"></span></header>
+  <header><button class="ib" id="mBack" aria-label="Geri"></button><h2>Aşamalar</h2><div class="sg" id="mLig"></div><span id="mTot" class="stars"></span></header>
   <div id="mScroll"><div id="mWrap"></div></div>
   <div id="mInfo"><div><h3 id="mName"></h3><p id="mHint"></p></div><button class="btn go" id="mSel">Seç</button></div>
 </section>
@@ -38,7 +38,7 @@
 <section id="gar" class="scr">
   <header><button class="ib" id="gBack" aria-label="Geri"></button><div class="gt"><h2 id="gName"></h2><p id="gKind"></p></div><span class="cash" id="gCash"></span></header>
   <button class="arr l" id="gPrev" aria-label="Önceki araba"></button><button class="arr r" id="gNext" aria-label="Sonraki araba"></button>
-  <footer class="gf"><div id="gStats"></div><div class="gc"><div id="gCol"></div><button class="btn go" id="gSel">Bununla sür</button></div></footer>
+  <footer class="gf"><div id="gStats"></div><div class="gc"><div class="sg" id="gTab"></div><div id="gCol"></div><button class="btn go" id="gSel">Bununla sür</button></div></footer>
 </section>
 
 <section id="set" class="scr dim"><div class="panel"><h2>Ayarlar</h2><div id="setRows"></div><div class="prow"><button class="btn dark" id="sReset">İlerlemeyi sıfırla</button><button class="btn go" id="sOk">Tamam</button></div></div></section>
@@ -55,9 +55,13 @@
 </section>
 <div id="fade"></div>
 
+<section id="chest" class="scr dim"><div class="panel"><p class="sub" id="cSub"></p><h2 id="cTitle">Bir sandık seç</h2><div id="cBox"></div><button class="btn go" id="cGo">Devam</button></div></section>
+
+<section id="gift" class="scr dim"><div class="panel"><h2>Günlük hediye</h2><p id="gfT">Her gün bir hediye. Gün kaçırırsan kaldığın yerden devam edersin.</p><div id="gfB"></div><button class="btn go" id="gfGo">Hediyeyi al</button></div></section>
+
 <section id="pau" class="scr dim"><div class="panel small"><h2>Duraklatıldı</h2><ul id="pMis" class="mis"></ul><button class="btn go" id="pGo">Devam et</button><button class="btn dark" id="pRe">Baştan başla</button><button class="btn dark" id="pSet">Ayarlar</button><button class="btn dark" id="pHome">Ana menü</button></div></section>
 
-<section id="res" class="scr dim"><div class="panel"><p class="sub" id="rSub"></p><h2 id="rTitle"></h2><div id="rStars" class="stars big"></div><div id="rGrid"></div><ul id="rMis" class="mis"></ul><p id="rNew"></p><div class="prow"><button class="btn dark" id="rHome">Menü</button><button class="btn dark" id="rRe">Tekrar</button><button class="btn go" id="rNext">Sonraki aşama</button></div></div></section>
+<section id="res" class="scr dim"><div class="panel"><p class="sub" id="rSub"></p><h2 id="rTitle"></h2><div id="rStars" class="stars big"></div><div id="rGrid"></div><ul id="rMis" class="mis"></ul><p id="rSer"></p><p id="rNew"></p><div class="prow"><button class="btn dark" id="rHome">Menü</button><button class="btn dark" id="rRe">Tekrar</button><button class="btn go" id="rNext">Sonraki aşama</button></div></div></section>
 
 <noscript>Oyun için JavaScript gerekli.</noscript>
 <script type="module" src="js/main.js"></script>

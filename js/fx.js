@@ -43,9 +43,14 @@ export class Snowfall {
 }
 export function flame() { // nitro alevi
   const g = new THREE.ConeGeometry(.085, 1.15, 14, 6, true); g.rotateX(Math.PI / 2); g.translate(0, 0, .57);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, t: { value: 0 } }, vertexShader: 'varying float z; uniform float t, k; void main(){ z = position.z / 1.15; vec3 p = position; p.xy *= 1.0 + .35 * sin(z * 9.0 - t * 60.0) * z; p.z *= .5 + k * (.75 + .25 * sin(t * 47.0)); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }', fragmentShader: 'varying float z; uniform float k; void main(){ vec3 c = mix(vec3(1.8, 3.2, 6.0), vec3(.1, .45, 3.4), smoothstep(0.0, .45, z)); c = mix(c, vec3(1.6, .35, 1.2), smoothstep(.5, 1.0, z)); gl_FragColor = vec4(c * (1.0 - z) * k * 1.1, 1.0); }' });
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, t: { value: 0 }, c1: { value: new THREE.Color(.1, .45, 3.4) }, c2: { value: new THREE.Color(1.6, .35, 1.2) } }, vertexShader: 'varying float z; uniform float t, k; void main(){ z = position.z / 1.15; vec3 p = position; p.xy *= 1.0 + .35 * sin(z * 9.0 - t * 60.0) * z; p.z *= .5 + k * (.75 + .25 * sin(t * 47.0)); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }', fragmentShader: 'varying float z; uniform float k; uniform vec3 c1, c2; void main(){ vec3 c = mix(c1 * 1.2 + 1.7, c1, smoothstep(0.0, .45, z)); c = mix(c, c2, smoothstep(.5, 1.0, z)); gl_FragColor = vec4(c * (1.0 - z) * k * 1.1, 1.0); }' });
   return new THREE.Mesh(g, m);
 }
 export function blob() { // araba altı yumuşak gölge
   const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'); x.filter = 'blur(7px)'; x.fillStyle = '#000'; x.fillRect(12, 14, 40, 100); const t = new THREE.CanvasTexture(c), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: .82, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.renderOrder = 3; return m;
+}
+
+export function neonGlow() { // araba altı ışığı
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'), d = x.createImageData(64, 128); for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) { const u = Math.abs(i / 31.5 - 1), v = Math.abs(j / 63.5 - 1), q = Math.max(0, 1 - Math.hypot(Math.max(0, u - .35) / .65, Math.max(0, v - .5) / .5)), k = (j * 64 + i) * 4; d.data[k] = d.data[k + 1] = d.data[k + 2] = 255 * q * q; d.data[k + 3] = 255; } x.putImageData(d, 0, 0);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.renderOrder = 4; m.visible = false; return m;
 }

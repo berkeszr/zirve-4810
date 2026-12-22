@@ -40,4 +40,6 @@ export const MISSIONS = [
 const MT = { drift: n => `Toplam ${n} m drift yap`, chain: n => `Tek zincirde ${n.toLocaleString('tr')} drift puanı`, take: n => `Nitroyla ${n} araç devir`, near: n => `${n} kez kıl payı geç`, coin: n => `${n} altın topla`, crash: () => 'Hiç kaza yapmadan bitir', first: () => 'Yarışı birinci bitir', air: n => `Toplam ${n} saniye havada kal`, hull: n => `Aracın en az %${n} sağlam bitsin` };
 export const missionText = m => MT[m[0]](m[1]);
 export const missionOk = (m, s, end) => { const t = s.stats, [k, n] = m; return k === 'drift' ? t.drift >= n : k === 'chain' ? t.chain >= n : k === 'take' ? t.takedown >= n : k === 'near' ? t.near >= n : k === 'coin' ? t.coin >= n : k === 'air' ? t.airSum >= n : !end ? false : k === 'crash' ? t.crash === 0 : k === 'first' ? s.place === 1 : s.hull >= n; };
-export const RIVALS = [['Cem', 0xf2f2f2], ['Elif', 0x18a0c9], ['Rıza', 0xe8b90c]];
+export const RIVALS = [['Cem', 0xf2f2f2, 1], ['Elif', 0x18a0c9, 0], ['Rıza', 0xe8b90c, 0], ['Defne', 0xd4487f, 1], ['Kaan', 0x2f9e44, 0], ['Zeyno', 0xf0691e, -1], ['Baran', 0x5b4bd6, -1]]; // ad, renk, araba farkı
+export const RACERS = RIVALS.length + 1;
+export const LEAGUES = [['Bronz', '#d08a4e'], ['Gümüş', '#c9d6e2'], ['Altın', '#ffc531']];

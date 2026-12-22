@@ -4,12 +4,13 @@ import { DS } from './track.js';
 const G = 17, SL = 1.3, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Sim {
-  constructor(track, car, race = false) {
+  constructor(track, car, race = false, lig = 0, count = 7) {
     this.T = track; this.c = car; this.W = car.b.W; this.L = car.b.L; this.ev = []; this.a = {}; this.b = {};
     this.vmax = car.top / 3.6; this.time = 0; this.nitro = .35; this.hull = 100; this.state = 'grid'; this.stats = { drift: 0, air: 0, near: 0, crash: 0, takedown: 0, maxV: 0 };
     this.obs = track.obs.map(o => ({ ...o })); this.pick = track.pick.map(o => ({ ...o })); this.bould = track.bould.map(o => ({ ...o, on: 0 })); this.traffic = track.traffic.map(o => ({ ...o, y: 0 }));
     this.coins = track.coins.map(o => ({ ...o })); this.slabs = track.slabs.map(o => ({ ...o, on: 0 })); this.zone = { f: 0, b: 0, l: 0, r: 0 }; Object.assign(this.stats, { coin: 0, chain: 0, airSum: 0, driftPts: 0 }); this.chain = 0; this.mult = 1; this.link = 0; this.dT = 0; this.mini = 0; this.hold = 0; this.place_ = 1; this.bumpT = 0;
-    this.riv = race ? [0, 1, 2].map(i => ({ i, s: track.start + (i ? 9 : 0), d: (i === 1 ? 1 : -1) * track.hw * .42, td: 0, v: 0, slip: 0, out: 0, p: [.955, .91, .86][i], y: 0, t: i * .1 })) : []; if (race) { this.base = race === true ? car : race; this.profile(); } this.ease = 1;
+    this.lig = lig; const lv = this.lv = Math.min(1, track.idx / 12 + lig * .3); // bot ustalığı 0..1
+    this.riv = race ? Array.from({ length: count }, (_, i) => { const g = count - 1 - i, row = (g + 1) >> 1; return { i, s: track.start + row * 8.5, d: (g % 2 ? 1 : -1) * track.hw * .42, td: (g % 2 ? 1 : -1) * track.hw * .42, v: 0, slip: 0, out: 0, p: .965 - i * lerp(.024, .012, lv), y: 0, t: i * .03, nb: 5 + i * 1.7, nt: 0, ag: i % 3 === 0 }; }) : []; if (race) { this.base = race === true ? car : race; this.profile(); } this.ease = 1;
     this.wind = 0; this.inv = 0; this.steer = 0; this.w = 0; this.slip = 0; this.drift = false; this.put(track.start, race ? track.hw * .42 : 0, 0);
     if (track.st.avalanche) this.av = { s: -150, v: 0 };
   }
@@ -115,20 +116,24 @@ export class Sim {
     for (const q of this.riv) this.contact(q, high);
   }
   contact(q, high) {
-    if (q.out || q.s > this.T.L + 150 || high > 1.4 || this.inv > 0) return; const ds = q.s - this.s, dd = q.d - this.d, sg = Math.sign(dd) || 1; if (Math.abs(ds) > 4.3 || Math.abs(dd) > 1.85) return; const dv = this.v - q.v, side = Math.abs(ds) < 3.3 && Math.abs(dd) > 1.0;
+    if (q.out || q.s > this.T.L + 150 || high > 1.4 || this.inv > 0 || this.time < 1.2) return; const ds = q.s - this.s, dd = q.d - this.d, sg = Math.sign(dd) || 1; if (Math.abs(ds) > 4.3 || Math.abs(dd) > 1.85) return; const dv = this.v - q.v, side = Math.abs(ds) < 3.3 && Math.abs(dd) > 1.0;
     if ((this.boost || this.mini > 0) && ds > -2 && (dv > 3 || side) && this.state === 'run') { q.out = 3.4; q.sp = sg; this.v *= .97; this.nitro = Math.min(1, this.nitro + .2); this.stats.takedown++; this.emit('takedown', { o: q, v: dv, riv: 1 }); this.hurt(3, side ? (sg > 0 ? 'r' : 'l') : 'f'); return; }
     if (side) { const p = 1.86 - Math.abs(dd); q.d += sg * p * .6; const a = this.T.at(this.s, 0, this.b); this.x -= Math.cos(a.th) * sg * p * .4; this.z -= Math.sin(a.th) * sg * p * .4; q.td = q.d + sg * .8; }
     else if (ds > 0) { if (dv > 0) { q.v += dv * .4 + 1; this.v -= dv * .5; } } else if (dv < 0) { q.v += dv * .6; this.v -= dv * .2; }
     if (this.time > this.bumpT) { this.bumpT = this.time + .45; const f = Math.abs(dv) + (side ? 5 : 0); this.emit('bump', { f, x: dd, side, rear: ds < 0 }); if (f > 6) this.hurt(f * .28, side ? (sg > 0 ? 'r' : 'l') : ds > 0 ? 'f' : 'b'); }
   }
   rivals(dt) {
-    const T = this.T; for (const q of this.riv) {
+    const T = this.T, lv = this.lv; for (const q of this.riv) {
       if (this.state === 'grid') continue; if (q.out > 0) { q.out -= dt; q.v = damp(q.v, 4, 1.3, dt); if (q.out <= 0) { q.out = 0; q.d = clamp(q.d, -T.hw * .5, T.hw * .5); } }
-      const j = clamp((q.s / DS) | 0, 1, T.n - 8), g = q.s - this.s, rb = g > 0 ? 1 - clamp((g - 10) / 200, 0, .36) : 1 + clamp((-g - 30) / 300, 0, .11); let vt = this.vp[j + 2] * q.p * (.93 + T.idx * .0075) * this.ease * rb; if (q.s > T.L) vt *= Math.max(0, 1 - (q.s - T.L - 40 - q.i * 25) / 90);
-      if (!q.out) q.v += clamp(vt - q.v, -15 * dt, (this.base.acc * 1.15 + 2) * dt); q.s = Math.min(T.L + 260, q.s + Math.max(0, q.v) * dt);
+      const j = clamp((q.s / DS) | 0, 1, T.n - 8), g = q.s - this.s, rb = g > 0 ? 1 - clamp((g - 10 - lv * 25) / 200, 0, lerp(.36, .15, lv)) : 1 + clamp((-g - 30) / 300, 0, .11); let vt = this.vp[j + 2] * q.p * (.79 + T.idx * .0125 + this.lig * .065) * this.ease * rb;
+      // nitro: ustalaştıkça daha sık ve düzlükte
+      if ((q.nb -= dt) <= 0 && !q.out && this.time > 3) { let st = true; for (let k = 4; k < 44; k += 5) if (Math.abs(T.k[Math.min(T.n - 1, j + k)]) > 1 / 170) st = false; if (st) { q.nt = 1.1 + lv; q.nb = lerp(11, 5, lv) + q.i * .5; } else q.nb = .5; } q.nt = Math.max(0, q.nt - dt); if (q.nt > 0) vt = Math.min(vt * 1.13, vt + 9); if (q.s > T.L) vt *= Math.max(0, 1 - (q.s - T.L - 40 - q.i * 25) / 90);
+      if (!q.out) q.v += clamp(vt - q.v, -15 * dt, (this.base.acc * 1.15 + 2 + (q.nt > 0 ? 5 : 0)) * dt); q.s = Math.min(T.L + 260, q.s + Math.max(0, q.v) * dt);
       if ((q.t -= dt) <= 0 && !q.out) { q.t = .16; let b = 1e9; for (let n = -3; n <= 3; n++) { const d = n / 3 * (T.hw - 1.5); let f = Math.abs(d - q.d) * .3 + Math.abs(d + clamp(T.k[j + 10] * 300, -1, 1) * -2) * .12; const chk = (s, od, r, w, look = q.v * 1.7 + 12) => { const e = s - q.s; if (e > -4 && e < look && Math.abs(od - d) < r + 1.25) f += w * (1.4 - e / look); };
-          for (const o of this.obs) if (!o.hit) chk(o.s, o.d, o.hd, 9); for (const o of this.slabs) if (o.on && !o.hit) chk(o.s, o.d, o.r, 9); for (const t of this.traffic) if (!t.out) chk(t.s, t.d, 1.1, 8, t.dir < 0 ? 75 : 34); for (const o of this.riv) if (o !== q) chk(o.s, o.d, 1, 4, 14); if (q.i < 2) chk(this.s, this.d, 1, 3, 14); if (f < b) { b = f; q.td = d; } } }
-      q.d += clamp((q.td - q.d) * 2.4, -5.5, 5.5) * dt * Math.min(1, q.v / 8); q.slip = damp(q.slip, clamp(T.k[j] * q.v * .8 + (q.td - q.d) * .03, -.5, .5), 4, dt); q.drift = Math.abs(q.slip) > .2 && q.v > 14; q.nit = !q.out && q.v > 15 && g < -40 && vt > q.v + 2;
+          for (const o of this.obs) if (!o.hit) chk(o.s, o.d, o.hd, 9); for (const o of this.slabs) if (o.on && !o.hit) chk(o.s, o.d, o.r, 9); for (const t of this.traffic) if (!t.out) chk(t.s, t.d, 1.1, 8, t.dir < 0 ? 75 : 34); for (const o of this.riv) if (o !== q) chk(o.s, o.d, 1, 4, 14); if (this.s > q.s) chk(this.s, this.d, 1, 4, 16); else if (q.ag && lv > .25 && q.s - this.s < 26) f += Math.abs(d - this.d) * .5 * lv; // usta botlar önünü kapatır
+          if (f < b) { b = f; q.td = d; } } }
+      q.d += clamp((q.td - q.d) * 2.4, -5.5, 5.5) * dt * Math.min(1, q.v / 8) * lerp(.75, 1.15, lv); q.slip = damp(q.slip, clamp(T.k[j] * q.v * .8 + (q.td - q.d) * .03, -.5, .5), 4, dt); q.drift = Math.abs(q.slip) > .2 && q.v > 14; q.nit = !q.out && q.nt > 0 && q.v > 12;
+      if (!q.out) for (const o of this.slabs) if (o.on === 2 && !o.hit && Math.abs(o.s - q.s) < o.r + 2 && Math.abs(o.d - q.d) < o.r + .6) { o.hit = 1; q.out = 2.2; q.sp = 1; this.emit('rivhit', { o, g: q.s - this.s }); }
       const m = T.jumps.find(m => j >= m.i0 - 1 && j < m.i1 + 3), a = T.at(q.s, q.d, this.b); q.y = a.y; q.gr = a.grade; if (m) { const f = clamp((q.s / DS - m.i0 + 1) / (m.i1 + 4 - m.i0)); q.y = lerp(T.y[m.i0 - 1], T.y[m.i1 + 3], f) + 4 * f * (1 - f) * 2.4; q.gr = .1 - f * .25; }
     }
   }
