@@ -1,15 +1,10 @@
 # Zirve 4810
-On aşamalı, on arabalı 3D dağ tırmanış yarışı. Tarayıcıda çalışır, kurulum adımı yoktur.
+A 3D mountain climbing car racer for phones and desktop. Ten stages, ten cars, drift chains, slow-motion crashes, online races. English and Turkish. Runs in the browser, no build step.
 
-## GitHub Pages ile yayınlama
-1. github.com üzerinde yeni ve herkese açık bir depo aç.
-2. **Add file > Upload files** ile bu klasörün içindekilerin hepsini yükle, **Commit changes** de.
-3. **Settings > Pages** sayfasında Branch olarak `main` ve `/ (root)` seç, **Save** de.
-4. Birkaç dakika sonra oyun `https://KULLANICI.github.io/DEPO/` adresinde açılır.
-5. Telefonda bu adresi aç, tarayıcı menüsünden **Ana ekrana ekle** de. Oyun tam ekran ve internetsiz çalışır.
+Play: https://berkeszr.github.io/zirve-4810/
 
-## Kontroller
-Telefon: sol/sağ düğmeleri, drift (fren) ve nitro. Klavye: yön tuşları, boşluk (drift), Shift (nitro), P (duraklat).
+## Controls
+Phone: left/right buttons, drift (brake) and nitro. Keyboard: arrow keys, Space (drift), Shift (nitro), P (pause).
 
-## Dosyalar
-`v6/js/stages.js` aşamalar, `v6/js/cars.js` arabalar, `v6/js/sim.js` fizik, `v6/js/world.js` dünya, `v6/js/main.js` menü.
+## Files
+`v7/js/stages.js` stages and events, `v7/js/cars.js` cars, `v7/js/sim.js` physics, `v7/js/world.js` world, `v7/js/post.js` image pipeline, `v7/js/i18n.js` Turkish texts. Third-party licences: `LISANSLAR.txt`.

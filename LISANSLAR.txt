@@ -2,3 +2,8 @@ Zirve 4810
 three.js (vendor/three.js): MIT Lisansı, (c) three.js authors, https://threejs.org
 Saira Condensed yazı tipi (fonts/): SIL Open Font License 1.1, (c) The Saira Project Authors
 Araba modelleri, dağ, dokular ve sesler oyunun kendi kodunda üretilir.
+
+
+Yüzey kaplamaları (tex/): Poly Haven, CC0 1.0 (kamu malı), https://polyhaven.com
+- Aerial Grass Rock, Aerial Beach 01, Snow 02, Leafy Grass
+- Rock Face 03 (Dario Barresi, Rico Cilliers), Cliff Side, Asphalt 02 (Poly Haven)

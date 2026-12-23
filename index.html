@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Zirve 4810</title>
-<meta name="claude:search" content="Zirve 4810 is a 3D mountain climbing car racing game for phones, in Turkish. The player races three rivals through ten stages from an alpine village to a snowy summit, chaining drifts and dodging falling snow, rockfall, broken bridges and an avalanche. Missions, coins, car upgrades, dents where the car is hit, touch or keyboard controls. An arcade racer in the spirit of alpine tracks.">
+<meta name="claude:search" content="Zirve 4810 is a 3D mountain climbing car racing game for phones, in English and Turkish. The player races seven rivals through ten stages from an alpine village to a snowy summit, chaining drifts and dodging falling snow, rockfall, broken bridges and an avalanche. Missions, coins, car upgrades, dents where the car is hit, touch or keyboard controls. An arcade racer in the spirit of alpine tracks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,70 +13,77 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="v6/css/style.css">
+<link rel="stylesheet" href="v7/css/style.css">
 </head>
 <body>
-<canvas id="c" aria-label="Oyun sahnesi"></canvas>
+<canvas id="c" aria-label="Game scene"></canvas>
 
 <section id="load" class="scr on">
-  <div class="lbox"><h1 class="logo">Zirve <b>4810</b></h1><p id="lname">On aşama, on araba, tek dağ</p>
-  <div class="lbar"><i id="lfill"></i></div><p id="lmsg">Oyun açılıyor</p><p id="ltip"></p></div>
+  <div class="lbox"><h1 class="logo">Zirve <b>4810</b></h1><p id="lname">Ten stages, ten cars, one mountain</p>
+  <div class="lbar"><i id="lfill"></i></div><p id="lmsg">Starting the game</p><p id="ltip"></p></div>
 </section>
 
 <section id="home" class="scr">
-  <header><h1 class="logo">Zirve <b>4810</b></h1><nav><span class="cash" id="hCash"></span><button class="ib" id="hSnd" aria-label="Ses"></button><button class="ib" id="hFull" aria-label="Tam ekran"></button><button class="ib" id="hSet" aria-label="Ayarlar"></button></nav></header>
+  <header><h1 class="logo">Zirve <b>4810</b></h1><nav><span class="cash" id="hCash"></span><button class="ib" id="hSnd" aria-label="Sound"></button><button class="ib" id="hFull" aria-label="Full screen"></button><button class="ib" id="hSet" aria-label="Settings"></button></nav></header>
   <div class="hcard"><p class="sub" id="hNo"></p><p id="hDay"></p><h2 id="hName"></h2><p id="hHint"></p><p class="row"><span id="hStars" class="stars"></span><span id="hBest"></span></p><p id="hGh"></p><ul id="hMis" class="mis"></ul></div>
-  <footer><button class="btn dark" id="hMap"><span id="hMapI"></span>Aşamalar</button><button class="btn dark" id="hGar"><span id="hGarI"></span>Garaj</button><button class="btn dark" id="hNet"><span id="hNetI"></span>Çevrimiçi</button><button class="btn go" id="hGo">Tırman</button></footer>
+  <button class="btn dark" id="hEv"><span id="hEvI"></span><span id="hEvT"></span></button>
+  <footer><button class="btn dark" id="hMap"><span id="hMapI"></span>Stages</button><button class="btn dark" id="hGar"><span id="hGarI"></span>Garage</button><button class="btn dark" id="hNet"><span id="hNetI"></span>Online</button><button class="btn go" id="hGo">Climb</button></footer>
 </section>
 
 <section id="map" class="scr solid">
-  <header><button class="ib" id="mBack" aria-label="Geri"></button><h2>Aşamalar</h2><div class="sg" id="mLig"></div><span id="mTot" class="stars"></span></header>
+  <header><button class="ib" id="mBack" aria-label="Back"></button><h2>Stages</h2><div class="sg" id="mLig"></div><span id="mTot" class="stars"></span></header>
   <div id="mScroll"><div id="mWrap"></div></div>
-  <div id="mInfo"><div><h3 id="mName"></h3><p id="mHint"></p></div><button class="btn go" id="mSel">Seç</button></div>
+  <div id="mInfo"><div><h3 id="mName"></h3><p id="mHint"></p></div><button class="btn go" id="mSel">Select</button></div>
 </section>
 
 <section id="gar" class="scr">
-  <header><button class="ib" id="gBack" aria-label="Geri"></button><div class="gt"><h2 id="gName"></h2><p id="gKind"></p></div><span class="cash" id="gCash"></span></header>
-  <button class="arr l" id="gPrev" aria-label="Önceki araba"></button><button class="arr r" id="gNext" aria-label="Sonraki araba"></button>
-  <footer class="gf"><div id="gStats"></div><div class="gc"><div class="sg" id="gTab"></div><div id="gCol"></div><button class="btn go" id="gSel">Bununla sür</button></div></footer>
+  <header><button class="ib" id="gBack" aria-label="Back"></button><div class="gt"><h2 id="gName"></h2><p id="gKind"></p></div><span class="cash" id="gCash"></span></header>
+  <button class="arr l" id="gPrev" aria-label="Previous car"></button><button class="arr r" id="gNext" aria-label="Next car"></button>
+  <footer class="gf"><div id="gStats"></div><div class="gc"><div class="sg" id="gTab"></div><div id="gCol"></div><button class="btn go" id="gSel">Drive this car</button></div></footer>
 </section>
 
-<section id="set" class="scr dim"><div class="panel"><h2>Ayarlar</h2><div id="setRows"></div><div class="prow"><button class="btn dark" id="sDel">Çevrimiçi kaydımı sil</button><button class="btn dark" id="sReset">İlerlemeyi sıfırla</button><button class="btn go" id="sOk">Tamam</button></div></div></section>
+<section id="set" class="scr dim"><div class="panel"><h2>Settings</h2><div id="setRows"></div><div class="prow"><button class="btn dark" id="sMove">Move to another phone</button><button class="btn dark" id="sDel">Delete online profile</button><button class="btn dark" id="sReset">Reset progress</button><button class="btn go" id="sOk">Done</button></div><p id="sPr">We only count anonymous totals, such as races started. No personal data, no tracking.</p></div></section>
 
 <section id="net" class="scr solid">
-  <header><button class="ib" id="nBack" aria-label="Geri"></button><h2>Çevrimiçi</h2><div class="sg" id="nTabs"><button data-t="yaris">Yarış</button><button data-t="sira">Sıralama</button><button data-t="hafta">Haftalık lig</button></div><b id="nWho"></b></header>
+  <header><button class="ib" id="nBack" aria-label="Back"></button><h2>Online</h2><div class="sg" id="nTabs"><button data-t="yaris">Race</button><button data-t="sira">Ranking</button><button data-t="hafta">Weekly league</button></div><b id="nWho"></b></header>
   <p id="nMsg" role="status"></p>
-  <div id="nForm"><h3>Takma adını seç</h3><p>Diğer oyuncular bu adı görür. Gerçek adını yazma. Başka hiçbir bilgi istemiyoruz.</p><div class="nr"><input id="nName" maxlength="14" placeholder="Örneğin DağKurdu" aria-label="Takma ad" autocomplete="off"><button class="btn go" id="nSave">Kaydet</button></div></div>
+  <div id="nForm"><h3>Pick a nickname</h3><p>Other players will see it. Don’t use your real name. We don’t ask for anything else.</p><div class="nr"><input id="nName" maxlength="14" placeholder="For example PeakWolf" aria-label="Nickname" autocomplete="off"><button class="btn go" id="nSave">Save</button></div></div>
   <div id="nBody"></div>
 </section>
 
-<section id="lob" class="scr dim"><div class="panel"><div class="lh"><button class="ib" id="loBack" aria-label="Odadan çık"></button><h2 id="loCode"></h2><button class="btn dark" id="loShare">Davet et</button></div>
-  <div class="nst"><button class="ib" id="loP" aria-label="Önceki aşama"></button><b id="loStage"></b><button class="ib" id="loN" aria-label="Sonraki aşama"></button></div>
-  <div id="loWho"></div><div class="lf"><div><p id="loMsg" role="status"></p><p id="loTip"></p></div><button class="btn go" id="loGo">Başlat</button></div></div></section>
+<section id="lob" class="scr dim"><div class="panel"><div class="lh"><button class="ib" id="loBack" aria-label="Leave the room"></button><h2 id="loCode"></h2><button class="btn dark" id="loShare">Invite</button></div>
+  <div class="nst"><button class="ib" id="loP" aria-label="Previous stage"></button><b id="loStage"></b><button class="ib" id="loN" aria-label="Next stage"></button></div>
+  <div id="loWho"></div><div class="lf"><div><p id="loMsg" role="status"></p><p id="loTip"></p></div><button class="btn go" id="loGo">Start</button></div></div></section>
 
-<section id="end" class="scr dim"><div class="panel"><p class="sub">Canlı yarış</p><h2 id="eTitle"></h2><div id="eList" class="nl"></div><p id="eCash"></p><p id="eNet"></p><div class="prow"><button class="btn dark" id="eHome">Menü</button><button class="btn go" id="eAgain">Yeni yarış</button></div></div></section>
+<section id="end" class="scr dim"><div class="panel"><p class="sub">Live race</p><h2 id="eTitle"></h2><div id="eList" class="nl"></div><p id="eCash"></p><p id="eNet"></p><div class="prow"><button class="btn dark" id="eHome">Menu</button><button class="btn go" id="eAgain">New race</button></div></div></section>
 
 <section id="hud" class="scr">
   <div id="hl"><div id="alt"><b id="hAlt">0</b><span>m</span></div><svg id="prof" viewBox="0 0 200 54" aria-hidden="true"><path id="pfB"/><path id="pfF"/><circle id="pfD" r="4.5"/></svg></div>
-  <div id="ht"><b id="hPos">1</b><span id="hTime">0:00</span><span id="hGap"></span><div id="av"><span>Çığ</span><i><em id="avF"></em></i><b id="avM"></b></div></div>
-  <button class="ib" id="hPause" aria-label="Duraklat"></button>
-  <div id="spd"><b id="hSpd">0</b><span>km/sa</span><div class="hull"><i id="hHull"></i></div><p id="hCoin"></p></div>
+  <div id="ht"><b id="hPos">1</b><span id="hTime">0:00</span><span id="hGap"></span><div id="av"><span>Avalanche</span><i><em id="avF"></em></i><b id="avM"></b></div></div>
+  <button class="ib" id="hPause" aria-label="Pause"></button>
+  <div id="spd"><b id="hSpd">0</b><span>km/h</span><div class="hull"><i id="hHull"></i></div><p id="hCoin"></p></div>
   <div id="dr"><b id="drP">0</b><span id="drM">x1</span><i><em id="drF"></em></i></div>
   <svg id="dmg" viewBox="0 0 40 76" aria-hidden="true"><path id="dF" d="M8 24Q8 4 20 4T32 24Z"/><path id="dB" d="M8 54H32V66Q32 72 26 72H14Q8 72 8 66Z"/><path id="dL" d="M6 26H15V52H6Z"/><path id="dR" d="M25 26H34V52H25Z"/></svg>
-  <div id="toast"></div><div id="cnt"></div><div id="ban"><h2></h2><p></p></div><div id="rkL" class="rk"></div><div id="rkR" class="rk"></div>
+  <div id="cineB"><i></i><i></i><b id="cineT"></b></div><div id="toast"></div><div id="tut" role="status"><i id="tutN"></i><span id="tutT"></span></div><div id="cnt"></div><div id="ban"><h2></h2><p></p></div><div id="rkL" class="rk"></div><div id="rkR" class="rk"></div>
   <div id="ctl"><div class="cb" id="bL"></div><div class="cb" id="bR"></div><div id="pad"><i></i></div><div class="cb sm" id="bGas"></div><div class="cb" id="bBrk"></div><div class="cb" id="bNit"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle id="nF" cx="50" cy="50" r="45" pathLength="100"/></svg><span></span></div></div>
 </section>
 <div id="fade"></div>
 
-<section id="chest" class="scr dim"><div class="panel"><p class="sub" id="cSub"></p><h2 id="cTitle">Bir sandık seç</h2><div id="cBox"></div><button class="btn go" id="cGo">Devam</button></div></section>
+<section id="chest" class="scr dim"><div class="panel"><p class="sub" id="cSub"></p><h2 id="cTitle">Pick a chest</h2><div id="cBox"></div><div class="prow"><button class="btn go" id="cAd" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg><span>Watch ad: one more chest</span></button><button class="btn go" id="cGo">Continue</button></div></div></section>
 
-<section id="gift" class="scr dim"><div class="panel"><h2>Günlük hediye</h2><p id="gfT">Her gün bir hediye. Gün kaçırırsan kaldığın yerden devam edersin.</p><div id="gfB"></div><button class="btn go" id="gfGo">Hediyeyi al</button></div></section>
+<section id="gift" class="scr dim"><div class="panel"><h2>Daily gift</h2><p id="gfT">One gift every day. If you miss a day you carry on where you left off.</p><div id="gfB"></div><button class="btn go" id="gfGo">Take the gift</button></div></section>
 
-<section id="pau" class="scr dim"><div class="panel small"><h2 id="pT">Duraklatıldı</h2><ul id="pMis" class="mis"></ul><button class="btn go" id="pGo">Devam et</button><button class="btn dark" id="pRe">Baştan başla</button><button class="btn dark" id="pSet">Ayarlar</button><button class="btn dark" id="pHome">Ana menü</button></div></section>
+<section id="pau" class="scr dim"><div class="panel small"><h2 id="pT">Paused</h2><ul id="pMis" class="mis"></ul><button class="btn go" id="pGo">Resume</button><button class="btn dark" id="pRe">Restart</button><button class="btn dark" id="pSet">Settings</button><button class="btn dark" id="pHome">Main menu</button></div></section>
 
-<section id="res" class="scr dim"><div class="panel"><p class="sub" id="rSub"></p><h2 id="rTitle"></h2><div id="rStars" class="stars big"></div><div id="rGrid"></div><ul id="rMis" class="mis"></ul><p id="rSer"></p><p id="rNew"></p><p id="rNet"></p><div class="prow"><button class="btn dark" id="rHome">Menü</button><button class="btn dark" id="rRe">Tekrar</button><button class="btn go" id="rNext">Sonraki aşama</button></div></div></section>
+<section id="res" class="scr dim"><div class="panel"><p class="sub" id="rSub"></p><h2 id="rTitle"></h2><div id="rStars" class="stars big"></div><div id="rGrid"></div><ul id="rMis" class="mis"></ul><p id="rSer"></p><p id="rNew"></p><p id="rNet"></p><p id="rAdT"></p><div class="prow"><button class="btn dark" id="rVid">Watch your best moment</button><button class="btn go" id="rAd" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg><span>Watch ad: double coins</span></button><button class="btn dark" id="rHome">Menu</button><button class="btn dark" id="rRe">Retry</button><button class="btn go" id="rNext">Next stage</button></div></div></section>
 
-<noscript>Oyun için JavaScript gerekli.</noscript>
-<script type="module" src="v6/js/main.js"></script>
+<section id="mv" class="scr dim"><div class="panel"><h2>Move to another phone</h2><p>Your cars, coins and online name move with a one-time code.</p>
+  <div class="nq"><div><h3>On the old phone</h3><button class="btn dark" id="mvG">Get a code</button><b id="mvC"></b></div><div><h3>On the new phone</h3><div class="nr"><input id="mvI" maxlength="8" placeholder="CODE" aria-label="Transfer code" autocomplete="off" autocapitalize="characters"></div><button class="btn dark" id="mvU">Use code</button></div></div><p id="mvM" role="status"></p><div class="prow"><button class="btn go" id="mvX">Done</button></div></div></section>
+
+<div id="recd"><i></i><span>Recording</span></div>
+<div id="adw"><i></i><span>Ad</span></div>
+
+<noscript>JavaScript is required to play.</noscript>
+<script type="module" src="v7/js/boot.js"></script>
 </body>
 </html>
