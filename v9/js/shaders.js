@@ -61,8 +61,8 @@ const WM = `
 
 export function terrainMat(inst = false, lo = false) {
   return extend(new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 }), {
-    key: 'terrain' + inst + lo, vp: WV + (inst ? '' : 'attribute float shade; varying float vShade;'), vm: WM + (inst ? '' : 'vShade = shade;'),
-    fp: (lo ? '#define LO\n' : '') + WV + (inst ? '' : 'varying float vShade;') + `float gSnow; vec3 gN; float gH;` + (lo ? '' : NEON),
+    key: 'terrain' + inst + lo, vp: WV + (inst ? '' : 'attribute float shade; varying float vShade;') + (lo ? '' : NEON + ' varying vec3 vNe;'), vm: WM + (inst ? '' : 'vShade = shade;') + (lo ? '' : 'vNe = distance(vW, cameraPosition) < 190.0 ? neonL(vW, vWN) : vec3(0.0);'),
+    fp: (lo ? '#define LO\n' : '') + WV + (inst ? '' : 'varying float vShade;') + `float gSnow; vec3 gN; float gH;` + (lo ? '' : ' varying vec3 vNe;'),
     color: `
       vec3 wn = normalize(vWN), aw = abs(wn); float dist = length(vViewPosition), nearK = 1.0 - smoothstep(30.0, 260.0, dist);
       vec4 mac = texture2D(uDetail, vW.xz * .0061 + vW.y * .0023); vec4 mid = texture2D(uDetail, vW.xz * .031); float sx = smoothstep(.35, .65, aw.x / (aw.x + aw.z + .001));
@@ -93,7 +93,7 @@ export function terrainMat(inst = false, lo = false) {
       gN = vec3(mix(rn.x, 0.0, sx), rn.y, mix(0.0, rn.x, sx)) * (1.15 * (1.0 - gk)) + vec3(gn.x, 0.0, gn.y) * (.75 * gk * (.35 + .65 * nearK)); gN = mix(gN, vec3(snn.x, 0.0, snn.y) * .42 + gN * .12, gSnow);`,
     rough: `roughnessFactor = mix(mix(.94, .28, uGlacier * .7), .62, gSnow); roughnessFactor = mix(roughnessFactor, .58, uRain * .8); diffuseColor.rgb *= 1.0 - .3 * uRain * (1.0 - gSnow);`,
     normal: `normal = normalize((viewMatrix * vec4(normalize(normalize(vWN) + gN), 0.0)).xyz);`,
-    light: (lo ? '' : 'if (dist < 130.0) reflectedLight.indirectDiffuse += diffuseColor.rgb * neonL(vW, normalize(vWN)) * .8;') + (inst ? '' : `reflectedLight.directDiffuse *= vShade; reflectedLight.directSpecular *= vShade; reflectedLight.indirectDiffuse *= .55 + .45 * min(1.0, vShade * 1.4);`),
+    light: (lo ? '' : 'reflectedLight.indirectDiffuse += diffuseColor.rgb * vNe * .8;') + (inst ? '' : `reflectedLight.directDiffuse *= vShade; reflectedLight.directSpecular *= vShade; reflectedLight.indirectDiffuse *= .55 + .45 * min(1.0, vShade * 1.4);`),
     emissive: `{ float sp = step(.985, texture2D(uGrain, vW.xz * 1.3).a) * step(.5, texture2D(uGrain, vW.zx * .7 + normalize(vViewPosition).xy * .6).a); totalEmissiveRadiance += vec3(sp) * gSnow * nearK * nearK * .7 * uGlow; totalEmissiveRadiance += vec3(.02, .05, .08) * uGlacier * (1.0 - gSnow); if (uLava > 0.0) { float lv = 1.0 - smoothstep(.0, .03, abs(mac.a - .5 + rn.z * .03)); totalEmissiveRadiance += vec3(5.5, .62, .05) * lv * lv * (.35 + .9 * mid.b); } }`
   });
 }
@@ -108,7 +108,7 @@ export function roadMat(lo = false) {
       float crack = smoothstep(.10, .03, abs(texture2D(uDetail, vW.xz * .019 + .4).a - .5)) * smoothstep(.55, .75, n1.b); asph *= 1.0 - .35 * crack;
       gCr = vec2(0.0); gWet = uWet * (1.0 - vE.x);
       #ifndef LO
-      { float dv = length(vViewPosition); if (dv < 60.0) { vec3 V = normalize(cameraPosition - vW); vec2 o = V.xz / max(V.y, .16) * .011, q = vW.xz; float c = 0.0; for (int i = 0; i < 6; i++) { c = crk(q); if (c < float(i) / 6.0 + .02) break; q -= o; } float f = 1.0 - smoothstep(32.0, 60.0, dv); gCr = vec2(crk(q + vec2(.03, 0.0)) - c, crk(q + vec2(0.0, .03)) - c) * f; asph *= 1.0 - .82 * c * f; } }
+      { float dv = length(vViewPosition); if (dv < 44.0) { vec3 V = normalize(cameraPosition - vW); vec2 o = V.xz / max(V.y, .16) * .016, q = vW.xz; float c = 0.0; for (int i = 0; i < 4; i++) { c = crk(q); if (c < float(i) / 4.0 + .02) break; q -= o; } float f = 1.0 - smoothstep(26.0, 44.0, dv); if (c > .0 || dv < 20.0) gCr = vec2(crk(q + vec2(.03, 0.0)) - c, crk(q + vec2(0.0, .03)) - c) * f; asph *= 1.0 - .82 * c * f; } }
       #endif
       float px = fwidth(d) + .01, py = fwidth(s) + .01;
       float line = smoothstep(.09 + px, .09, abs(ad - uHw + .38)); float dash = smoothstep(.08 + px, .08, ad) * smoothstep(-py, py, 2.0 - abs(mod(s, 9.0) - 4.5));
