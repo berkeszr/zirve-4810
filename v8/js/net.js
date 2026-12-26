@@ -1,16 +1,23 @@
 // Çevrimiçi: sıralama, hayalet ve canlı oda. Anahtar herkese açık türdendir; yetki sunucudaki işlevlerdedir.
 const URL_ = 'https://prmsavuyrglzwzitobky.supabase.co', KEY_ = 'sb_publishable_2NIHyy-0VAl82n1fIMylzQ_7qruNWGy';
 export const SITE = 'https://berkeszr.github.io/zirve-4810/';
-export const online = self === top; // gömülü önizlemede ağ kapalıdır
+import { CG } from './platform.js';
+export const online = self === top || CG; // gömülü önizlemede ağ kapalıdır
 const num = (v, a, b) => { v = +v; return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : a; };
-export const cleanName = n => String(n ?? '').replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 14) || 'Oyuncu';
+export const cleanName = n => String(n ?? '').replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 24) || t('Player');
 
 export async function rpc(fn, args) {
   if (!online) throw new Error('kapali'); const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
   try { const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY_, 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: c.signal }); const j = await r.json().catch(() => null); if (!r.ok) throw new Error(j?.message || 'ag'); return j; }
   catch (e) { throw new Error(e.name === 'AbortError' || e instanceof TypeError ? 'ag' : e.message); } finally { clearTimeout(t); }
 }
-export const ERR = { ag: 'Bağlantı kurulamadı. İnternetini kontrol et.', ad: 'Bu ad olmaz. 3-14 harf dene.', oda_yok: 'Bu kodla oda bulunamadı.', dolu: 'Oda dolu.', kimlik: 'Kaydın bulunamadı. Takma adını yeniden seç.', hizli: '', kapali: 'Çevrimiçi yalnızca oyunun web adresinde çalışır.' };
+export const ERR = () => ({ kod_yok: t('That code is wrong or has expired.'), ag: t('Could not connect. Check your internet.'), ad: t('That name won’t work. Try 3 to 14 letters.'), oda_yok: t('No room with that code.'), dolu: t('The room is full.'), kimlik: t('Your profile was not found. Pick your nickname again.'), hizli: '', kapali: t('Online play only works on the game’s web address.') });
+
+// isimsiz sayaçlar: yalnızca olay adları gider, kişi ya da cihaz bilgisi gitmez
+const src = CG ? 'cg' : globalThis.location?.hostname === 'zirve.oyun.local' ? 'app' : 'web'; let cq = [], ct = 0;
+const flush = () => { clearTimeout(ct); ct = 0; if (!cq.length) return; const k = cq.splice(0, 20); fetch(`${URL_}/rest/v1/rpc/z_count`, { method: 'POST', keepalive: true, headers: { apikey: KEY_, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_src: src, p_keys: k }) }).catch(() => { }); if (cq.length) flush(); };
+export const count = k => { if (!online || globalThis.location?.protocol !== 'https:') return; cq.push(k); ct ||= setTimeout(flush, 5000); };
+globalThis.addEventListener?.('pagehide', flush); globalThis.document?.addEventListener('visibilitychange', () => document.hidden && flush());
 
 let client;
 export class Room { // Supabase Realtime üstünde en çok 4 kişilik oda

@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.js';
 import { noise, ridged, clamp, rng } from './util.js';
 
 export const U = { // tüm malzemelerin paylaştığı değerler
-  uTime: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) }, uGlow: { value: new THREE.Color() }, uSnow: { value: .5 }, uGlacier: { value: 0 }, uDetail: { value: null }, uGrain: { value: null }, uFinish: { value: 0 }, uHw: { value: 6 }, uWet: { value: 0 }, uAlt: { value: 0 }, uStorm: { value: 0 }
+  uTime: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) }, uGlow: { value: new THREE.Color() }, uSnow: { value: .5 }, uGlacier: { value: 0 }, uSand: { value: 0 }, uLava: { value: 0 }, uSea: { value: -9999 }, uGreen: { value: 0 }, uDetail: { value: null }, uGrain: { value: null }, uFinish: { value: 0 }, uHw: { value: 6 }, uWet: { value: 0 }, uAlt: { value: 0 }, uStorm: { value: 0 }, uAlb: { value: null }, uNrm: { value: null }, uCar: { value: new THREE.Matrix4() }, uCarL: { value: 0 }
 };
 let detail;
 export function detailTex() { // R,G: normal  B: kaya yüksekliği  A: yumuşak gürültü
@@ -36,7 +36,7 @@ export function extend(m, { vp = '', vm = '', fp = '', color = '', normal = '', 
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;\n' + vp).replace('#include <project_vertex>', '#include <project_vertex>\n' + vm);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunV, uGlow; uniform float uTime, uSnow, uGlacier, uFinish, uHw, uWet, uAlt, uStorm; uniform sampler2D uDetail, uGrain;\n' + fp)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunV, uGlow; uniform float uTime, uSnow, uGlacier, uFinish, uHw, uWet, uAlt, uStorm, uSand, uLava, uSea, uGreen; uniform sampler2D uDetail, uGrain; uniform highp sampler2DArray uAlb, uNrm;\n#define TA(l, p) texture(uAlb, vec3(p, l)).rgb\n#define TN(l, p) (texture(uNrm, vec3(p, l)).xyz * 2.0 - 1.0)\n' + fp)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + color).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + normal)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rough).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + emissive)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + light).replace('#include <fog_fragment>', FOG);
@@ -51,40 +51,51 @@ const WM = `
   #endif
   wq = modelMatrix * wq; vW = wq.xyz; vWN = normalize(mat3(modelMatrix) * nq);`;
 
-export function terrainMat(inst = false) {
+export function terrainMat(inst = false, lo = false) {
   return extend(new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 }), {
-    key: 'terrain' + inst, vp: WV + (inst ? '' : 'attribute float shade; varying float vShade;'), vm: WM + (inst ? '' : 'vShade = shade;'),
-    fp: WV + (inst ? '' : 'varying float vShade;') + `float gSnow; vec3 gDet;`,
+    key: 'terrain' + inst + lo, vp: WV + (inst ? '' : 'attribute float shade; varying float vShade;'), vm: WM + (inst ? '' : 'vShade = shade;'),
+    fp: (lo ? '#define LO\n' : '') + WV + (inst ? '' : 'varying float vShade;') + `float gSnow; vec3 gN; float gH;`,
     color: `
-      vec3 wn = normalize(vWN); vec3 aw = pow(abs(wn), vec3(5.0)); aw /= (aw.x + aw.y + aw.z);
-      vec4 tX = texture2D(uDetail, vW.zy * .045), tY = texture2D(uDetail, vW.xz * .05), tZ = texture2D(uDetail, vW.xy * .045);
-      vec4 det = tX * aw.x + tY * aw.y + tZ * aw.z; vec4 big = texture2D(uDetail, (aw.x > aw.z ? vW.zy : vW.xy) * vec2(.011, .017)); det = mix(det, big, .42 * (1.0 - aw.y));
-      vec4 mac = texture2D(uDetail, vW.xz * .0061 + vW.y * .0023); vec2 fuv = aw.y > .5 ? vW.xz : vec2(vW.x + vW.z, vW.y); vec4 fin = texture2D(uDetail, fuv * .31), grn = texture2D(uGrain, fuv * .9), gr2 = texture2D(uGrain, fuv * .13);
-      float dist = length(vViewPosition), nearK = 1.0 - smoothstep(30.0, 260.0, dist);
-      float strata = texture2D(uDetail, vec2(vW.y * .021 + mac.a * .35, (vW.x + vW.z) * .0016)).b;
-      vec3 rock = mix(vec3(.125, .112, .105), vec3(.40, .365, .335), det.b * .62 + strata * .38); rock = mix(rock, rock * vec3(1.16, .98, .82), smoothstep(.4, .7, mac.a)); rock *= .72 + .5 * mix(.5, fin.b, nearK);
-      vec3 ice = mix(vec3(.10, .30, .46), vec3(.52, .80, .92), det.b * .7 + strata * .4); rock = mix(rock, ice, uGlacier * smoothstep(.35, .62, mac.b + strata * .3));
-      float gN = mac.a * .7 + tY.a * .3; vec3 grass = mix(vec3(.075, .125, .03), vec3(.21, .235, .065), gN); grass = mix(grass, vec3(.27, .215, .11), smoothstep(.55, .75, mac.b)); grass *= .55 + .55 * mix(.5, grn.r, nearK) + .4 * mix(.5, gr2.g, nearK); grass = mix(grass, vec3(.62, .5, .12), step(.93, grn.a) * nearK * step(.6, mac.a + gr2.r * .3) * .6);
-      float flatK = smoothstep(.66, .84, wn.y + (det.b - .5) * .22);
+      vec3 wn = normalize(vWN), aw = abs(wn); float dist = length(vViewPosition), nearK = 1.0 - smoothstep(30.0, 260.0, dist);
+      vec4 mac = texture2D(uDetail, vW.xz * .0061 + vW.y * .0023); vec4 mid = texture2D(uDetail, vW.xz * .031); float sx = smoothstep(.35, .65, aw.x / (aw.x + aw.z + .001));
+      float rl = uSand > 0.0 ? 2.0 : 1.0, rs = uSand > 0.0 ? .062 : .105; vec2 p1 = vec2(vW.x, vW.y) + mac.r * 3.0, p2 = vec2(vW.z, vW.y) + mac.g * 3.0;
+      #ifdef LO
+        vec3 rA = sx > .5 ? TA(rl, p2 * rs) : TA(rl, p1 * rs), rB = vec3(.17), rn = sx > .5 ? TN(rl, p2 * rs) : TN(rl, p1 * rs);
+      #else
+        vec3 rA = mix(TA(rl, p1 * rs), TA(rl, p2 * rs), sx), rB = mix(TA(rl, p1 * .017), TA(rl, p2 * .017), sx), rn = mix(TN(rl, p1 * rs), TN(rl, p2 * rs), sx); vec3 rf = mix(TN(rl, p1 * .017), TN(rl, p2 * .017), sx); rn = mix(rf, rn + rf * .7, nearK * .75 + .25);
+      #endif
+      float lB = dot(rB, vec3(.33)) / .15; vec3 rock = rA * mix(1.0, lB, .75); float rl0 = dot(rock, vec3(.33));
+      if (uSand > 0.0) rock = mix(rock, vec3(rl0) * vec3(1.9, .82, .40), .25) * 1.55; else rock = mix(vec3(rl0) * vec3(1.0, .985, .97), rock, .30 + .25 * mac.a) * 1.75;
+      if (uLava > 0.0) rock = vec3(rl0) * vec3(.42, .38, .38);
+      vec3 ice = mix(vec3(.10, .30, .46), vec3(.52, .80, .92), clamp(rl0 * 3.0, 0.0, 1.0)); rock = mix(rock, ice, uGlacier * smoothstep(.35, .62, mac.b + rn.y * .3));
+      vec2 pg = vW.xz; vec3 grass = TA(0.0, pg * .047), turf = TA(5.0, pg * .42), gn = mix(TN(0.0, pg * .047) * .8, TN(5.0, pg * .42), nearK * .6); float gl = dot(grass, vec3(.33)); float tl = dot(turf, vec3(.33)) / .22;
+      grass = mix(grass * vec3(.72, 1.0, .9), vec3(gl) * vec3(.80, 1.12, .30), .55) * mix(1.0, tl, .55 * nearK) * mix(.72, 1.35, mac.a); grass = mix(grass, vec3(gl) * vec3(1.35, 1.05, .52), smoothstep(.52, .8, mid.a) * .5);
+      if (uSand > 0.0) { vec3 sd = TA(6.0, pg * .085); grass = sd * vec3(1.55, .92, .55) * mix(.8, 1.2, mac.a) * mix(1.0, tl, .15 * nearK); gn = TN(6.0, pg * .085); }
+      if (uGreen > 0.0) grass = grass * vec3(.62, 1.28, .85);
+      if (uLava > 0.0) { grass = rock * 1.15; gn = rn; }
+      vec3 wN2 = normalize(wn + vec3(mix(rn.x, 0.0, sx), rn.y, mix(0.0, rn.x, sx)) * .55); float flatK = smoothstep(.64, .80, wN2.y + (rn.z) * .10);
       float cov = uSnow + vW.y * .0011;
-      gSnow = smoothstep(.0, .16, wn.y - (1.02 - min(cov, .66) * .62) + (det.b - .5) * .26 + (mac.a - .5) * .75 + min(cov, .35) * .5);
-      gSnow *= smoothstep(-.25, .1, cov + (mac.a - .5));
-      vec3 snow = mix(vec3(.74, .81, .90), vec3(.93, .95, .98), tY.a * .5 + fin.a * .3 + .2);
-      vec3 base = mix(rock, grass, flatK * (1.0 - smoothstep(.45, .8, cov)));
-      diffuseColor.rgb = mix(base, snow, gSnow); gDet = vec3((det.xy - .5) * 2.0, det.b);`,
-    rough: `roughnessFactor = mix(mix(.96, .28, uGlacier * .7), .74, gSnow);`,
-    normal: `{ vec2 dn = gDet.xy * mix(mix(1.5, .35, flatK * (1.0 - uGlacier)), .26, gSnow) + (texture2D(uDetail, fuv * .29).xy - .5) * mix(mix(.6, .1, flatK), .1, gSnow) * nearK + (grn.rg - .5) * mix(.55, .32, gSnow) * nearK; vec3 wnn = normalize(vWN); vec3 t1 = normalize(cross(wnn, vec3(.13, .2, 1.0))); vec3 t2 = cross(wnn, t1); normal = normalize((viewMatrix * vec4(normalize(wnn + t1 * dn.x + t2 * dn.y), 0.0)).xyz); }`,
-    light: inst ? '' : `reflectedLight.directDiffuse *= vShade; reflectedLight.directSpecular *= vShade;`,
-    emissive: `{ float sp = step(.985, texture2D(uGrain, vW.xz * 1.3).a) * step(.5, texture2D(uGrain, vW.zx * .7 + normalize(vViewPosition).xy * .6).a); totalEmissiveRadiance += vec3(sp) * gSnow * nearK * nearK * .7 * uGlow; totalEmissiveRadiance += vec3(.02, .05, .08) * uGlacier * (1.0 - gSnow); }`
+      gSnow = smoothstep(.0, .14, wN2.y * .5 + wn.y * .5 - (1.02 - min(cov, .66) * .62) + rn.z * .10 + (mac.a - .5) * .75 + (mid.a - .5) * .25 + min(cov, .35) * .5); gSnow *= smoothstep(-.25, .1, cov + (mac.a - .5));
+      vec3 sn = TA(3.0, pg * .13) * 2.15; sn = mix(vec3(.80, .85, .92), min(sn, vec3(1.0)) * vec3(.93, .96, 1.0), .55) * mix(.92, 1.04, mid.a); vec3 snn = TN(3.0, pg * .13) + (TN(6.0, pg * .021)) * .5;
+      float gk = flatK * (1.0 - smoothstep(.45, .8, cov)); vec3 base = mix(rock, grass, gk);
+      if (uSea > -900.0) { float hs = vW.y - uSea + (mid.a - .5) * 2.4, bk = 1.0 - smoothstep(1.6, 4.4, hs); vec3 bs = TA(6.0, pg * .11) * vec3(2.3, 2.05, 1.7); base = mix(base, bs * mix(.42, 1.0, smoothstep(-.6, 1.1, hs)), bk * smoothstep(.45, .7, wn.y)); base = mix(base, vec3(.02, .20, .24), smoothstep(-.5, -9.0, vW.y - uSea) * .9);
+        float fm = vW.y - uSea - .35 - .3 * sin(uTime * .9 + mac.r * 14.0); base = mix(base, vec3(.95), smoothstep(.34, .0, abs(fm)) * smoothstep(.25, .6, mid.b + mid.a * .4) * .9); }
+      gH = mix(mix(rn.z, gn.z, gk), 0.0, gSnow); base *= mix(1.0, clamp(1.0 + gH * .9, .45, 1.35), nearK * .8 + .2);
+      diffuseColor.rgb = mix(base, sn, gSnow);
+      gN = vec3(mix(rn.x, 0.0, sx), rn.y, mix(0.0, rn.x, sx)) * (1.15 * (1.0 - gk)) + vec3(gn.x, 0.0, gn.y) * (.75 * gk * (.35 + .65 * nearK)); gN = mix(gN, vec3(snn.x, 0.0, snn.y) * .42 + gN * .12, gSnow);`,
+    rough: `roughnessFactor = mix(mix(.94, .28, uGlacier * .7), .62, gSnow);`,
+    normal: `normal = normalize((viewMatrix * vec4(normalize(normalize(vWN) + gN), 0.0)).xyz);`,
+    light: inst ? '' : `reflectedLight.directDiffuse *= vShade; reflectedLight.directSpecular *= vShade; reflectedLight.indirectDiffuse *= .55 + .45 * min(1.0, vShade * 1.4);`,
+    emissive: `{ float sp = step(.985, texture2D(uGrain, vW.xz * 1.3).a) * step(.5, texture2D(uGrain, vW.zx * .7 + normalize(vViewPosition).xy * .6).a); totalEmissiveRadiance += vec3(sp) * gSnow * nearK * nearK * .7 * uGlow; totalEmissiveRadiance += vec3(.02, .05, .08) * uGlacier * (1.0 - gSnow); if (uLava > 0.0) { float lv = 1.0 - smoothstep(.0, .03, abs(mac.a - .5 + rn.z * .03)); totalEmissiveRadiance += vec3(5.5, .62, .05) * lv * lv * (.35 + .9 * mid.b); } }`
   });
 }
 export function roadMat() {
   return extend(new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, side: THREE.DoubleSide }), {
     key: 'road', vp: WV + `attribute vec4 rd; attribute vec2 re; varying vec4 vR; varying vec2 vE;`, vm: WM + `vR = rd; vE = re;`,
-    fp: WV + `varying vec4 vR; varying vec2 vE; float gSn; float gIce; float gRo;`,
+    fp: WV + `varying vec4 vR; varying vec2 vE; float gSn; float gIce; float gRo; float gPud;`,
     color: `
       float s = vR.x, d = vR.y, ad = abs(d); vec4 n1 = texture2D(uDetail, vW.xz * .037), g1 = texture2D(uGrain, vW.xz * 1.1), g2 = texture2D(uGrain, vW.xz * .17), n2 = vec4(g1.rg, g1.b * .6 + g2.b * .4, g2.a * .5 + g1.a * .5), n3 = texture2D(uDetail, vec2(d * .05, s * .009));
-      vec3 asph = vec3(.098, .100, .106) * (.45 + n2.b * 1.0) * (.78 + n1.a * .44); asph *= 1.0 - .22 * smoothstep(.5, .15, abs(ad - uHw * .5 + .85) ) * n3.a - .2 * smoothstep(.5, .15, abs(ad - uHw * .5 - .85)) * n3.a;
+      vec3 aT = TA(4.0, vW.xz * .23), aF = TA(4.0, vW.zx * .041); float farA = smoothstep(25.0, 140.0, length(vViewPosition)); vec3 asph = mix(aT, vec3(.105), farA * .7) * vec3(.80, .83, .90) * (.55 + dot(aF, vec3(.33)) * 4.2) * (.80 + n1.a * .36); asph *= 1.0 - .22 * smoothstep(.5, .15, abs(ad - uHw * .5 + .85) ) * n3.a - .2 * smoothstep(.5, .15, abs(ad - uHw * .5 - .85)) * n3.a;
       float crack = smoothstep(.10, .03, abs(texture2D(uDetail, vW.xz * .019 + .4).a - .5)) * smoothstep(.55, .75, n1.b); asph *= 1.0 - .35 * crack;
       float px = fwidth(d) + .01, py = fwidth(s) + .01;
       float line = smoothstep(.09 + px, .09, abs(ad - uHw + .38)); float dash = smoothstep(.08 + px, .08, ad) * smoothstep(-py, py, 2.0 - abs(mod(s, 9.0) - 4.5));
@@ -93,14 +104,14 @@ export function roadMat() {
       float cov = clamp(uSnow + .12, 0.0, 1.0); float edge = smoothstep(uHw - 1.7 * cov - .1, uHw + .75, ad + (n1.a - .5) * 2.4 + (n2.b - .5) * .8);
       float ruts = 1.0 - smoothstep(.45, .95, abs(ad - uHw * .5) + (n2.a - .5) * .4); ruts = max(ruts, 0.0);
       float film = smoothstep(.62, .3, abs(n3.a - .3) + ruts * .55) * smoothstep(.45, 1.1, uSnow) ; gSn = clamp(max(edge, film * (.45 + .5 * uStorm)), 0.0, 1.0);
-      float out1 = smoothstep(uHw + .2, uHw + 1.0, ad); vec3 dirt = mix(vec3(.20, .17, .13), vec3(.13, .16, .055), n1.a) * (.6 + n2.b * .7);
+      float out1 = smoothstep(uHw + .2, uHw + 1.0, ad); vec3 dg = TA(0.0, vW.xz * .09), dt = TA(5.0, vW.xz * .4), dr = TA(1.0, vW.xz * .16); vec3 dirt = mix(dr * vec3(1.0, .95, .88) * .95, vec3(dot(dg, vec3(.33))) * vec3(.85, 1.1, .38) * (dot(dt, vec3(.33)) * 2.6 + .35), smoothstep(uHw + .7, uHw + 2.0, ad + (n1.a - .5) * 2.0) * (1.0 - max(uSand, uLava))); if (uSand > 0.0) dirt = TA(6.0, vW.xz * .09) * vec3(1.5, .92, .58); if (uLava > 0.0) dirt = vec3(dot(dr, vec3(.33))) * .55;
       col = mix(col, dirt, out1); gSn *= smoothstep(-.05, .06, uSnow + .12 + (n1.a - .5) * 1.5 + (g2.r - .5) * .4); gSn *= 1.0 - vE.x; gSn *= 1.0 - vE.y * .85;
       col = mix(col, vec3(.86, .90, .95) * (.86 + n2.a * .2), gSn);
       gIce = vR.z * smoothstep(.0, .35, vR.z - .5 + (n1.b - .3) * 1.1 + (.6 - ad / uHw * .5)) * (1.0 - out1); vec3 icol = mix(vec3(.20, .42, .55), vec3(.62, .84, .93), n1.b * .8 + crack * .5 + n2.b * .2); col = mix(col, icol, gIce * .86);
       float rmp = vR.w; if (rmp > .01) { float str = step(.5, fract((d + s) * .32)); col = mix(col, mix(vec3(.02), vec3(.95, .62, .03), str) * (.75 + n2.b * .4), rmp * (1.0 - out1)); }
-      diffuseColor.rgb = col; gRo = mix(mix(.88, .45, uWet), .8, gSn);`,
+      gPud = smoothstep(.56 - uWet * .34, .70 - uWet * .20, n1.a * .62 + texture2D(uDetail, vW.xz * .011 + .3).a * .38 + ruts * .07) * smoothstep(.02, .3, uWet) * (1.0 - gSn) * (1.0 - out1) * (1.0 - vE.x); col *= mix(1.0, .55, max(gPud, uWet * .5 * (1.0 - gSn))); diffuseColor.rgb = col; gRo = mix(mix(.86, .42, uWet), .75, gSn); gRo = mix(gRo, .05, gPud);`,
     rough: `roughnessFactor = mix(gRo, .07, gIce);`,
-    normal: `{ vec2 dn = (texture2D(uGrain, vW.xz * 1.1).rg - .5) * mix(.75, .35, gSn) * (1.0 - gIce * .85) * (1.0 - smoothstep(20.0, 120.0, length(vViewPosition))); normal = normalize(normal + (viewMatrix * vec4(dn.x, 0.0, dn.y, 0.0)).xyz); }`,
+    normal: `{ vec2 dn = mix(TN(4.0, vW.xz * .23).xy * .85, TN(3.0, vW.xz * .3).xy * .5, gSn) * (1.0 - gIce * .85) * (1.0 - gPud * .96) * (1.0 - smoothstep(25.0, 150.0, length(vViewPosition)) * .85); normal = normalize(normal + (viewMatrix * vec4(dn.x, 0.0, dn.y, 0.0)).xyz); }`,
     light: `{ float t = vE.x; reflectedLight.directDiffuse *= 1.0 - t * .92; reflectedLight.indirectDiffuse *= 1.0 - t * .72; reflectedLight.indirectSpecular *= 1.0 - t * .6; float pool = exp(-pow((mod(vR.x, 16.0) - 8.0) / 5.5, 2.0)); reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, .62, .28) * t * (.25 + pool * 1.7); }`
   });
 }
@@ -135,4 +146,19 @@ export function branchTex(snow) { // çam dalı
     if (snow > 0) for (let i = 0; i < l / 3 * snow; i++) { const t = R(), r = 1.5 + R() * 4.2 * snow; x.fillStyle = `rgba(${225 + R() * 25 | 0},${235 + R() * 20 | 0},250,.95)`; x.beginPath(); x.ellipse(px + (ex - px) * t + (R() - .5) * 7, py + (ey - py) * t + (R() - .5) * 7, r * 1.5, r, a, 0, 7); x.fill(); } };
   twig(N / 2, N - 4, -Math.PI / 2, N * .86, 6, 1); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
+}
+
+// deniz: iki yönlü dalgacık, gökyüzü yansıması, güneş parıltısı
+export function seaMat() {
+  return extend(new THREE.MeshPhysicalMaterial({ color: 0x06505f, roughness: .09, metalness: 0, transparent: true, opacity: .9, envMapIntensity: 1.35 }), { key: 'sea', vp: WV, vm: WM, fp: WV,
+    color: `float dS = length(vViewPosition); vec2 q = vW.xz; float sw = texture2D(uDetail, q * .0016 + uTime * .0012).a; diffuseColor.rgb = mix(vec3(.004, .075, .13), vec3(.01, .27, .30), smoothstep(.35, .75, sw)); diffuseColor.a = mix(.80, .97, smoothstep(20.0, 260.0, dS));`,
+    rough: `roughnessFactor = mix(.07, .22, smoothstep(60.0, 900.0, length(vViewPosition)));`,
+    normal: `{ vec2 a = texture2D(uGrain, vW.xz * .047 + vec2(uTime * .011, uTime * .007)).rg - .5, b = texture2D(uGrain, vW.zx * .021 - vec2(uTime * .006, uTime * .009)).rg - .5, c = texture2D(uDetail, vW.xz * .006 + uTime * .0015).rg - .5; vec2 n = (a * .55 + b * .7 + c * .5) * mix(.62, .22, smoothstep(40.0, 700.0, length(vViewPosition))); normal = normalize((viewMatrix * vec4(normalize(vec3(n.x, 1.0, n.y)), 0.0)).xyz); }`
+  });
+}
+// palmiye yaprağı dokusu
+export function frondTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 512; const x = c.getContext('2d'); x.fillStyle = 'rgba(52,96,28,0)'; x.fillRect(0, 0, 128, 512); x.lineCap = 'round';
+  for (let i = 0; i < 74; i++) { const y = 500 - i * 6.6, f = i / 74, w = 60 * Math.sin(Math.PI * Math.min(1, .16 + f * .86)) ** .7; for (const s of [-1, 1]) { x.strokeStyle = `rgb(${40 + (i * 37 % 40)},${96 + (i * 53 % 60)},${22 + (i * 17 % 24)})`; x.lineWidth = 5.2 * (1 - f * .45); x.beginPath(); x.moveTo(64, y); x.quadraticCurveTo(64 + s * w * .5, y - 16, 64 + s * w, y - 30 - f * 14); x.stroke(); } }
+  x.strokeStyle = '#9aa04a'; x.lineWidth = 5; x.beginPath(); x.moveTo(64, 508); x.lineTo(64, 14); x.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
