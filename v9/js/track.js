@@ -35,7 +35,7 @@ export class Track {
   integrate() {
     const { n, st } = this, a = this.k; let x = 0, z = 0, th = 0;
     for (let j = 0; j < n; j++) { this.th[j] = th; this.x[j] = x; this.z[j] = z; th += a[j] * DS; x += Math.sin(th) * DS; z -= Math.cos(th) * DS; }
-    for (let j = 0; j < n; j++) this.side[j] = clamp(Math.sin(this.th[j]) * 1.5 * (Math.abs(Math.sin(this.th[j])) > .8 ? 1.3 : 1) + noise(j * .006, st.seed) * 2.4, -1, 1);
+    if (st.coast) for (let j = 0; j < n; j++) this.side[j] = .78 + .16 * noise(j * .01, st.seed); else for (let j = 0; j < n; j++) this.side[j] = clamp(Math.sin(this.th[j]) * 1.5 * (Math.abs(Math.sin(this.th[j])) > .8 ? 1.3 : 1) + noise(j * .006, st.seed) * 2.4, -1, 1);
     for (let it = 0; it < 6; it++) for (let j = 1; j < n - 1; j++) this.side[j] = (this.side[j - 1] + this.side[j] * 2 + this.side[j + 1]) / 4;
   }
   straight(R, len, from, to, used) { // düz ve boş bir aralık bul
@@ -82,7 +82,7 @@ export class Track {
     const sp = this.sp, m = sp.length; this.S = { x: new Float32Array(m), z: new Float32Array(m), y: new Float32Array(m), s: new Float32Array(m), rx: new Float32Array(m), rz: new Float32Array(m), c: new Float32Array(m) };
     sp.forEach((j, i) => { this.S.x[i] = this.x[j]; this.S.z[i] = this.z[j]; this.S.y[i] = this.y[j]; this.S.s[i] = this.side[j]; this.S.rx[i] = Math.cos(this.th[j]); this.S.rz[i] = Math.sin(this.th[j]); this.S.c[i] = clamp((this.clear[j] - 40) / 190, .1, 1); });
     for (const g of this.gorges) { g.x = this.x[g.i]; g.z = this.z[g.i]; g.dx = Math.sin(this.th[g.i]); g.dz = -Math.cos(this.th[g.i]); }
-    const e = n - 1; this.peak = { x: this.x[e] + 260, z: this.z[e] - 1750, h: this.y[e] + (this.idx === 9 ? 520 : 1500 - this.idx * 95) };
+    const e = n - 1; this.peak = { x: this.x[e] + (st.coast ? 1500 : 260), z: this.z[e] - 1750, h: this.y[e] + (this.idx === 9 ? 520 : st.coast ? 700 : 1500 - this.idx * 95) };
   }
   // (s) için örnek; d yanal mesafe (sağ +)
   at(s, d = 0, o = {}) {
@@ -113,7 +113,7 @@ export class Track {
     h += nz * 5 * smooth(8, 60, d) + (ridged(x * .011 + 3, z * .011, 4) - .45) * 26 * C * smooth(12, 90, d) * (.35 + Math.abs(Q));
     if (d > 60) {
       const a = smooth(60, 420, d) * 120 + smooth(300, 2000, d) * 980;
-      h += (ridged(x * .00095 + this.st.seed, z * .00095, 5) - .34) * a;
+      if (this.st.coast) h -= smooth(16, 170, d) * smooth(.02, .3, dn) * 46; h += (this.st.coast ? 1 - smooth(-.04, .3, dn) : 1) * (ridged(x * .00095 + this.st.seed, z * .00095, 5) - .34) * a;
       const px = x - this.peak.x, pz = z - this.peak.z, r = Math.hypot(px, pz);
       if (r < 2600) { // zirve: kıvrımlı, asimetrik dört sırtlı sivri dağ
         const wx = px + noise(px * .0016, pz * .0016 + 7) * 330, wz = pz + noise(px * .0016 + 5, pz * .0016) * 330, wr = Math.hypot(wx, wz), an = Math.atan2(wz, wx);

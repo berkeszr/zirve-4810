@@ -7,4 +7,4 @@ Play: https://berkeszr.github.io/zirve-4810/
 Phone: left/right buttons, drift (brake) and nitro. Keyboard: arrow keys, Space (drift), Shift (nitro), P (pause).
 
 ## Files
-`v8/js/stages.js` maps and events, `v8/js/cars.js` cars, `v8/js/sim.js` physics, `v8/js/world.js` world, `v8/js/post.js` image pipeline, `v8/js/i18n.js` Turkish texts. Third-party licences: `LISANSLAR.txt`.
+`v9/js/stages.js` maps and events, `v9/js/cars.js` cars, `v9/js/sim.js` physics, `v9/js/world.js` world, `v9/js/post.js` image pipeline, `v9/js/i18n.js` Turkish texts. Third-party licences: `LISANSLAR.txt`.
